@@ -1,8 +1,11 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+
+// The sidebar and the phone bar both list the screens; the tests use the sidebar.
+const nav = (name) => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name });
 
 describe('FlexHunter Full Application Upgraded Capabilities', () => {
   beforeEach(() => {
@@ -16,7 +19,7 @@ describe('FlexHunter Full Application Upgraded Capabilities', () => {
     render(<App />);
 
     // Navigate to Application Tracker
-    const trackerNav = screen.getByRole('button', { name: /Application Tracker/i });
+    const trackerNav = nav('Tracker');
     await user.click(trackerNav);
 
     // Click "Add Application" button
@@ -52,7 +55,7 @@ describe('FlexHunter Full Application Upgraded Capabilities', () => {
     render(<App />);
 
     // Navigate to Application Tracker
-    const trackerNav = screen.getByRole('button', { name: /Application Tracker/i });
+    const trackerNav = nav('Tracker');
     await user.click(trackerNav);
 
     // Click note button on first card
@@ -81,7 +84,7 @@ describe('FlexHunter Full Application Upgraded Capabilities', () => {
     render(<App />);
 
     // Navigate to Resume Studio
-    const resumeNav = screen.getByRole('button', { name: /Resume Studio/i });
+    const resumeNav = nav('Resume');
     await user.click(resumeNav);
 
     // Initial state has Design track

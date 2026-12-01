@@ -23,7 +23,7 @@ export default function TopBar({
   };
 
   return (
-    <header className="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 flex items-center justify-between shrink-0 gap-4 transition-colors z-20">
+    <header className="min-h-16 pt-[env(safe-area-inset-top)] bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 flex items-center justify-between shrink-0 gap-2 md:gap-4 transition-colors z-20">
       
       {/* Hidden file input for JSON import */}
       <input
@@ -35,12 +35,12 @@ export default function TopBar({
       />
 
       {/* Breadcrumb */}
-      <div className="text-xs font-semibold text-slate-400 dark:text-slate-500 shrink-0">
+      <div className="hidden lg:block text-xs font-semibold text-slate-400 dark:text-slate-500 shrink-0">
         {breadcrumb}
       </div>
 
       {/* Global Search Input */}
-      <div className="flex-1 max-w-lg">
+      <div className="flex-1 min-w-0 max-w-lg">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -54,7 +54,7 @@ export default function TopBar({
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center space-x-2.5 shrink-0 relative">
+      <div className="flex items-center space-x-2 md:space-x-2.5 shrink-0 relative">
         
         {/* Dark / Light Mode Toggle Button */}
         <button
@@ -79,7 +79,7 @@ export default function TopBar({
         </button>
 
         {/* Live Status indicator */}
-        <div className="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 dark:text-slate-500" title="System Status: Ready">
+        <div className="hidden sm:flex w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 items-center justify-center text-slate-400 dark:text-slate-500" title="System Status: Ready">
           <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
         </div>
 

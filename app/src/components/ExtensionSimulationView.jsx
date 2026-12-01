@@ -84,10 +84,10 @@ export default function ExtensionSimulationView({
         </div>
 
         {/* Content Area: Left External Webpage, Right 380px Extension Sidebar */}
-        <div className="flex-1 flex overflow-hidden bg-slate-100 dark:bg-slate-950">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-slate-100 dark:bg-slate-950">
           
           {/* Left: Simulated External Job Board (Internshala.com) */}
-          <div className="flex-1 p-8 overflow-y-auto bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 space-y-6">
+          <div className="hidden lg:block flex-1 p-8 overflow-y-auto bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 space-y-6">
             <div className="space-y-4 max-w-xl">
               <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300">
                 Actively hiring
@@ -133,7 +133,7 @@ export default function ExtensionSimulationView({
           </div>
 
           {/* Right: The 380px Chrome Extension Panel (Exact Match to Image 4) */}
-          <div className="w-96 bg-white dark:bg-slate-900 shrink-0 p-5 overflow-y-auto space-y-4 flex flex-col justify-between shadow-lg">
+          <div className="w-full lg:w-96 bg-white dark:bg-slate-900 shrink-0 p-5 overflow-y-auto space-y-4 flex flex-col justify-between shadow-lg">
             
             <div className="space-y-4">
               {/* Header */}

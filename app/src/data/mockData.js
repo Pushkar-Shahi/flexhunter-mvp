@@ -3,6 +3,11 @@
 export const initialJobsData = [
   {
     id: "job-lumen-labs",
+    hoursFrom: 12,
+    hoursTo: 20,
+    meetings: [{ day: "Tue", start: "10:00", end: "11:00", label: "standup" }],
+    paid: true,
+    weekendOnly: false,
     title: "UI/UX Design Intern",
     company: "Lumen Labs",
     location: "Remote (India)",
@@ -14,19 +19,7 @@ export const initialJobsData = [
     duration: "3 months",
     deadline: "Apply by Nov 15",
     postedDate: "Posted 2 days ago",
-    matchScore: 92,
     category: "Design",
-    pros: [
-      "Skills match: Figma, Canva, Copywriting (4 of 5 required)",
-      "Fully remote, matches your Remote Only toggle",
-      "₹10k stipend meets your requirement",
-      "Work blocks are flexible, so weekends are fine"
-    ],
-    warnings: [
-      "Company prefers 20 hrs/week, your limit is 15 hrs",
-      "Tue 10:00 AM team standup overlaps your Economics lecture",
-      "Nice-to-have skill missing: Motion design"
-    ],
     about: "Lumen Labs is a small product studio building learning tools for students. You'll join the design team to turn rough ideas into clean, testable interfaces in Figma, with a mentor reviewing your work weekly.",
     deliverables: [
       "Design and iterate on mobile and web screens in Figma",
@@ -36,6 +29,11 @@ export const initialJobsData = [
   },
   {
     id: "job-orbit-growth",
+    hoursFrom: 10,
+    hoursTo: 10,
+    meetings: [{ day: "Fri", start: "12:00", end: "18:00", label: "Friday sync", flexible: true }],
+    paid: true,
+    weekendOnly: false,
     title: "Social Media Marketing Associate",
     company: "Orbit Growth",
     location: "Remote",
@@ -47,16 +45,7 @@ export const initialJobsData = [
     duration: "2 months",
     deadline: "Apply by Nov 18",
     postedDate: "Posted 1 day ago",
-    matchScore: 89,
     category: "Marketing",
-    pros: [
-      "Skills match: Canva, Copywriting, Social Media Marketing",
-      "100% remote asynchronous deliverables",
-      "Bandwidth (10h/wk) fits comfortably below your 15h cap"
-    ],
-    warnings: [
-      "Requires bi-weekly sync on Friday afternoons"
-    ],
     about: "Orbit Growth helps early-stage startups build authentic social media followings. You'll work closely with founders on organic content creation.",
     deliverables: [
       "Draft 4-5 weekly LinkedIn & Instagram carousels",
@@ -66,6 +55,11 @@ export const initialJobsData = [
   },
   {
     id: "job-northwind-studio",
+    hoursFrom: 10,
+    hoursTo: 10,
+    meetings: [],
+    paid: true,
+    weekendOnly: true,
     title: "Content & Copywriting Intern",
     company: "Northwind Studio",
     location: "Remote",
@@ -77,15 +71,7 @@ export const initialJobsData = [
     duration: "3 months",
     deadline: "Apply by Nov 20",
     postedDate: "Posted 3 days ago",
-    matchScore: 86,
     category: "Marketing",
-    pros: [
-      "Weekend-only schedule leaves weekdays 100% clear for college",
-      "Matches your Copywriting & Storytelling interests"
-    ],
-    warnings: [
-      "Stipend is slightly below average (₹6k/mo)"
-    ],
     about: "Northwind Studio publishes long-form design case studies and student founder interviews. Looking for an articulate student writer.",
     deliverables: [
       "Interview 2 student founders per month",
@@ -95,6 +81,11 @@ export const initialJobsData = [
   },
   {
     id: "job-pixelnest",
+    hoursFrom: 8,
+    hoursTo: null,
+    meetings: [],
+    paid: true,
+    weekendOnly: false,
     title: "Canva Graphic Designer",
     company: "PixelNest",
     location: "Remote",
@@ -106,15 +97,7 @@ export const initialJobsData = [
     duration: "Ongoing",
     deadline: "Open until filled",
     postedDate: "Posted 4 days ago",
-    matchScore: 81,
     category: "Design",
-    pros: [
-      "Per-post payout allows micro-bandwidth commitments",
-      "Direct match with Canva skills"
-    ],
-    warnings: [
-      "Uncapped variable hours depending on weekly demand"
-    ],
     about: "PixelNest is an on-demand creative agency supplying visual assets to digital brands.",
     deliverables: [
       "Produce template-based promotional banners",
@@ -123,6 +106,11 @@ export const initialJobsData = [
   },
   {
     id: "job-kindle-media",
+    hoursFrom: 8,
+    hoursTo: 8,
+    meetings: [],
+    paid: true,
+    weekendOnly: true,
     title: "Community Manager (Weekend)",
     company: "Kindle Media",
     location: "Hybrid (Mumbai)",
@@ -134,14 +122,7 @@ export const initialJobsData = [
     duration: "3 months",
     deadline: "Apply by Nov 25",
     postedDate: "Posted 5 days ago",
-    matchScore: 77,
     category: "Marketing",
-    pros: [
-      "Only 8 hrs/week, low bandwidth burden"
-    ],
-    warnings: [
-      "Hybrid requirement: 1 in-person weekend meetup per month"
-    ],
     about: "Kindle Media organizes student developer and design hackathons across major colleges.",
     deliverables: [
       "Moderate Discord and WhatsApp community channels",
@@ -150,6 +131,11 @@ export const initialJobsData = [
   },
   {
     id: "job-brightside-growth",
+    hoursFrom: 15,
+    hoursTo: 15,
+    meetings: [],
+    paid: false,
+    weekendOnly: false,
     title: "Growth Marketing Intern",
     company: "Brightside Co.",
     location: "Remote",
@@ -161,15 +147,7 @@ export const initialJobsData = [
     duration: "2 months",
     deadline: "Apply by Nov 10",
     postedDate: "Posted 1 week ago",
-    matchScore: 68,
     category: "Marketing",
-    pros: [
-      "100% remote flexibility"
-    ],
-    warnings: [
-      "Unpaid opportunity (certificate + recommendation letter only)",
-      "Strict 15 hrs/week requirement"
-    ],
     about: "Brightside Co. is a non-profit incubator mentoring early-stage student social initiatives.",
     deliverables: [
       "Assist in campus ambassador recruitment",

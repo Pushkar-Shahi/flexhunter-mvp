@@ -1,8 +1,11 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
+
+// The sidebar and the phone bar both list the screens; the tests use the sidebar.
+const nav = (name) => within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name });
 
 describe('FlexHunter UI State Verification (Semantic DOM & Persistence Testing)', () => {
   beforeEach(() => {
@@ -46,21 +49,21 @@ describe('FlexHunter UI State Verification (Semantic DOM & Persistence Testing)'
     expect(screen.getByText(/Settings \/ Availability & Preferences/i)).toBeInTheDocument();
 
     // Navigate to Match Feed
-    const feedNavButton = screen.getByRole('button', { name: /Match Feed/i });
+    const feedNavButton = nav('Match feed');
     await user.click(feedNavButton);
 
     // Verify observable state changed to Feed
     expect(screen.getByText(/Discover \/ Match Feed/i)).toBeInTheDocument();
-    expect(screen.getByText(/Quick filters/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remote Only' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Roles for your week' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remote only' })).toBeInTheDocument();
 
     // Navigate to Application Tracker
-    const trackerNavButton = screen.getByRole('button', { name: /Application Tracker/i });
+    const trackerNavButton = nav('Tracker');
     await user.click(trackerNavButton);
 
     // Verify observable state changed to Kanban Tracker
     expect(screen.getByText(/Tracker \/ Applications/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Application Tracker/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^Tracker$/ })).toBeInTheDocument();
   });
 
   // Test 3: Weekly Hours Slider State Transition & Persistence
@@ -110,7 +113,7 @@ describe('FlexHunter UI State Verification (Semantic DOM & Persistence Testing)'
     render(<App />);
 
     // Go to Match Feed
-    const feedNavButton = screen.getByRole('button', { name: /Match Feed/i });
+    const feedNavButton = nav('Match feed');
     await user.click(feedNavButton);
 
     // Select second job card (Orbit Growth - not in initial applications)
@@ -135,7 +138,7 @@ describe('FlexHunter UI State Verification (Semantic DOM & Persistence Testing)'
     render(<App />);
 
     // Go to Tracker
-    const trackerNavButton = screen.getByRole('button', { name: /Application Tracker/i });
+    const trackerNavButton = nav('Tracker');
     await user.click(trackerNavButton);
 
     // Advance first card in Saved column to Applied
@@ -159,7 +162,7 @@ describe('FlexHunter UI State Verification (Semantic DOM & Persistence Testing)'
     render(<App />);
 
     // Go to Tracker
-    const trackerNavButton = screen.getByRole('button', { name: /Application Tracker/i });
+    const trackerNavButton = nav('Tracker');
     await user.click(trackerNavButton);
 
     // Click "Draft Follow-Up Email" on an applied application card

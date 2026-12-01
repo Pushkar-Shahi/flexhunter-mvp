@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
+import BottomNav from './components/BottomNav';
 import ProfileAvailabilityView from './components/ProfileAvailabilityView';
 import MatchFeedView from './components/MatchFeedView';
 import ApplicationTrackerView from './components/ApplicationTrackerView';
@@ -8,7 +9,9 @@ import SavedJobsView from './components/SavedJobsView';
 import ResumeStudioView from './components/ResumeStudioView';
 import ExtensionSimulationView from './components/ExtensionSimulationView';
 import EmailDraftModal from './components/EmailDraftModal';
-import { initialApplications, initialJobsData } from './data/mockData';
+import { InstallBanner } from './components/InstallPrompt';
+import { useInstallPrompt } from './hooks/useInstallPrompt';
+import { initialApplications, initialJobsData, initialScheduleSlots } from './data/mockData';
 import { CheckCircle2 } from 'lucide-react';
 
 export default function App() {
@@ -21,6 +24,8 @@ export default function App() {
     return localStorage.getItem('flexhunter_theme') || 'light';
   });
 
+  const install = useInstallPrompt();
+
   // Search Query
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -29,6 +34,21 @@ export default function App() {
     return Number(localStorage.getItem('flexhunter_exact_hours')) || 15;
   });
   const [remoteOnly, setRemoteOnly] = useState(true);
+  const [stipendRequired, setStipendRequired] = useState(
+    () => localStorage.getItem('flexhunter_stipend_req') === 'true'
+  );
+  const [weekendsOnly, setWeekendsOnly] = useState(
+    () => localStorage.getItem('flexhunter_weekends_only') === 'true'
+  );
+  const [schedule, setSchedule] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('flexhunter_schedule')) || initialScheduleSlots;
+    } catch (e) {
+      return initialScheduleSlots;
+    }
+  });
+  // Bumped on reset or import so screens that keep their own copy of saved data reload it.
+  const [dataVersion, setDataVersion] = useState(0);
 
   // Modals State
   const [isExtensionOpen, setIsExtensionOpen] = useState(false);
@@ -69,6 +89,18 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('flexhunter_exact_apps', JSON.stringify(applications));
   }, [applications]);
+
+  useEffect(() => {
+    localStorage.setItem('flexhunter_stipend_req', String(stipendRequired));
+  }, [stipendRequired]);
+
+  useEffect(() => {
+    localStorage.setItem('flexhunter_weekends_only', String(weekendsOnly));
+  }, [weekendsOnly]);
+
+  useEffect(() => {
+    localStorage.setItem('flexhunter_schedule', JSON.stringify(schedule));
+  }, [schedule]);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -136,7 +168,7 @@ export default function App() {
       theme,
       applications,
       skills: JSON.parse(localStorage.getItem('flexhunter_skills') || '[]'),
-      schedule: JSON.parse(localStorage.getItem('flexhunter_schedule') || '{}'),
+      schedule,
       resumeInfo: JSON.parse(localStorage.getItem('flexhunter_resume_info') || '{}')
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -171,11 +203,12 @@ export default function App() {
           localStorage.setItem('flexhunter_skills', JSON.stringify(data.skills));
         }
         if (data.schedule) {
-          localStorage.setItem('flexhunter_schedule', JSON.stringify(data.schedule));
+          setSchedule(data.schedule);
         }
         if (data.resumeInfo) {
           localStorage.setItem('flexhunter_resume_info', JSON.stringify(data.resumeInfo));
         }
+        setDataVersion((v) => v + 1);
         showToast('Backup restored successfully!');
       } catch (err) {
         showToast('Error parsing JSON backup file.');
@@ -187,10 +220,18 @@ export default function App() {
   // Reset to Demo Data
   const handleResetData = () => {
     if (window.confirm('Reset FlexHunter to default demo state?')) {
-      localStorage.clear();
+      // Only FlexHunter's own keys: other sites on this address share localStorage.
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('flexhunter_'))
+        .forEach((key) => localStorage.removeItem(key));
       setApplications(initialApplications);
       setMaxHours(15);
+      setRemoteOnly(true);
+      setStipendRequired(false);
+      setWeekendsOnly(false);
+      setSchedule(initialScheduleSlots);
       setTheme('light');
+      setDataVersion((v) => v + 1);
       showToast('Reset to default demo data.');
     }
   };
@@ -215,7 +256,7 @@ export default function App() {
   const savedApplications = applications.filter((a) => a.status === 'saved');
 
   return (
-    <div className="flex h-screen bg-[#fcfcfc] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
+    <div className="flex h-[100dvh] bg-[#F4F6FB] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
       
       {/* Sidebar with all 5 active views */}
       <Sidebar
@@ -224,10 +265,7 @@ export default function App() {
         isCollapsed={isSidebarCollapsed}
         setIsCollapsed={setIsSidebarCollapsed}
         savedCount={savedApplications.length}
-        onOpenExtension={() => {
-          setExtensionTargetJob(initialJobsData[1]);
-          setIsExtensionOpen(true);
-        }}
+        install={install}
       />
 
       {/* Main View Area */}
@@ -250,15 +288,26 @@ export default function App() {
         />
 
         {/* Content View Container */}
-        <main className="flex-1 p-6 overflow-y-auto max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-h-0 p-3 sm:p-4 md:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
           
+          {activeView === 'feed' && (
+            <InstallBanner offer={install.offer} onInstall={install.install} onDismiss={install.dismiss} />
+          )}
+
           {/* Screen 1: Availability & Preferences */}
           {activeView === 'settings' && (
             <ProfileAvailabilityView
+              key={dataVersion}
               maxHours={maxHours}
               setMaxHours={setMaxHours}
               remoteOnly={remoteOnly}
               setRemoteOnly={setRemoteOnly}
+              stipendRequired={stipendRequired}
+              setStipendRequired={setStipendRequired}
+              weekendsOnly={weekendsOnly}
+              setWeekendsOnly={setWeekendsOnly}
+              schedule={schedule}
+              setSchedule={setSchedule}
               onSave={() => {
                 showToast("Preferences saved! Showing your curated match feed.");
                 setActiveView('feed');
@@ -269,6 +318,7 @@ export default function App() {
           {/* Screen 2: Curated Match Feed (Split-Layout) */}
           {activeView === 'feed' && (
             <MatchFeedView
+              prefs={{ maxHours, remoteOnly, stipendRequired, weekendsOnly, schedule }}
               searchQuery={searchQuery}
               onApplyViaExtension={handleApplyViaExtension}
               onSaveToBoard={handleSaveToBoard}
@@ -300,12 +350,15 @@ export default function App() {
           {/* View: Resume Studio */}
           {activeView === 'resume' && (
             <ResumeStudioView
+              key={dataVersion}
               maxHours={maxHours}
               userSchedule="afternoon"
             />
           )}
 
         </main>
+
+        <BottomNav activeView={activeView} setActiveView={setActiveView} savedCount={savedApplications.length} />
       </div>
 
       {/* Screen 4: Chrome Extension Side-Panel Simulation (Modal Overlay) */}
@@ -327,7 +380,7 @@ export default function App() {
 
       {/* Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
+        <div className="fixed bottom-24 left-4 right-4 md:bottom-5 md:left-auto md:right-5 z-50bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>
