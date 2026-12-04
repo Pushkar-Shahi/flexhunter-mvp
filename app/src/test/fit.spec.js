@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { getFit, weekCells, blockedCount, sortByFit } from '../lib/fit';
-import { initialJobsData, initialScheduleSlots } from '../data/mockData';
+import { sampleRoles, sampleWeek } from './fixtures';
 
-const prefs = (over) => ({ maxHours: 15, remoteOnly: true, stipendRequired: false, schedule: initialScheduleSlots, ...over });
-const sample = (id) => initialJobsData.find((j) => j.id === id);
+const prefs = (over) => ({ maxHours: 15, remoteOnly: true, stipendRequired: false, schedule: sampleWeek, ...over });
+const sample = (name) => sampleRoles[name];
 const plain = { isRemote: true, paid: true, hoursFrom: 10, hoursTo: 10, meetings: [] };
 const fit = (job, over) => getFit({ ...plain, ...job }, prefs(over));
 const tuesdayClass = { schedule: { 'Tue-10 AM': { blocked: true, label: 'Economics' } } };
@@ -11,10 +11,10 @@ const meeting = (start, end, extra) => ({ meetings: [{ day: 'Tue', start, end, l
 
 describe('fit for the sample roles', () => {
   it.each([
-    ['job-lumen-labs', 'no', 'Clashes Tue 10 AM'],
-    ['job-orbit-growth', 'check', 'Check Friday sync'],
-    ['job-northwind-studio', 'fits', 'Fits your week'],
-    ['job-pixelnest', 'check', 'Hours vary'],
+    ['standupClash', 'no', 'Clashes Tue 10 AM'],
+    ['fridaySync', 'check', 'Check Friday sync'],
+    ['weekends', 'fits', 'Fits your week'],
+    ['openEnded', 'check', 'Hours vary'],
   ])('%s is %s: %s', (id, status, label) => {
     const result = getFit(sample(id), prefs());
     expect(result.status).toBe(status);
@@ -22,7 +22,7 @@ describe('fit for the sample roles', () => {
   });
 
   it('explains the clash in words', () => {
-    const notes = getFit(sample('job-lumen-labs'), prefs()).notes;
+    const notes = getFit(sample('standupClash'), prefs()).notes;
     expect(notes.map((n) => n.text)).toContain('Tue 10:00–11:00 standup overlaps your 10 AM class.');
   });
 });
@@ -80,7 +80,7 @@ describe('week picture', () => {
   const cell = (rows, day, hour) => rows.find((r) => r.day === day).cells.find((c) => c.hour === hour).kind;
 
   it('marks classes, clashes and free hours', () => {
-    const rows = weekCells(sample('job-lumen-labs'), initialScheduleSlots);
+    const rows = weekCells(sample('standupClash'), sampleWeek);
     expect(rows).toHaveLength(7);
     expect(rows[0].cells).toHaveLength(12);
     expect(cell(rows, 'Tue', '10 AM')).toBe('clash');
@@ -89,11 +89,11 @@ describe('week picture', () => {
   });
 
   it('marks a class a flexible meeting might hit as possible', () => {
-    expect(cell(weekCells(sample('job-orbit-growth'), initialScheduleSlots), 'Fri', '1 PM')).toBe('maybe');
+    expect(cell(weekCells(sample('fridaySync'), sampleWeek), 'Fri', '1 PM')).toBe('maybe');
   });
 
   it('counts blocked class hours', () => {
-    expect(blockedCount(initialScheduleSlots)).toBe(16);
+    expect(blockedCount(sampleWeek)).toBe(16);
     expect(blockedCount({ 'Mon-9 AM': { blocked: false }, 'Mon-10 AM': { blocked: true } })).toBe(1);
   });
 });
@@ -102,5 +102,37 @@ describe('ordering', () => {
   it('lists roles that fit first without reordering equals', () => {
     const jobs = [{ id: 'a', rank: 'no' }, { id: 'b', rank: 'fits' }, { id: 'c', rank: 'check' }, { id: 'd', rank: 'fits' }];
     expect(sortByFit(jobs, (j) => ({ status: j.rank })).map((j) => j.id)).toEqual(['b', 'd', 'c', 'a']);
+  });
+});
+
+describe('details a listing leaves out', () => {
+  const week = { 'Tue-10 AM': { blocked: true } };
+  const standup = [{ day: 'Tue', start: '17:00', end: '18:00', label: 'stand-up' }];
+
+  it.each([
+    [{ hoursFrom: null, hoursTo: null }, {}, 'check', 'Hours not stated'],
+    [{ meetings: null }, {}, 'check', 'Ask about meetings'],
+    [{ hoursFrom: null, hoursTo: null, meetings: null }, {}, 'check', 'Hours not stated'],
+    [{ hoursFrom: 20, hoursTo: null }, {}, 'no', 'Over your 15 hr limit'],
+    [{ hoursFrom: 10, hoursTo: null }, {}, 'check', 'Hours vary'],
+    [{ paid: null }, { stipendRequired: true }, 'check', 'Pay not stated'],
+    [{ paid: null }, {}, 'fits', 'Fits your week'],
+    [{ meetings: standup }, { schedule: {} }, 'check', 'Add your classes'],
+  ])('unstated details %o %o', (job, over, status, label) => {
+    expect(fit(job, { schedule: week, ...over })).toMatchObject({ status, label });
+  });
+
+  it('words the notes plainly', () => {
+    const texts = fit({ hoursFrom: null, hoursTo: null, meetings: null, paid: null }, { stipendRequired: true }).notes.map((n) => n.text);
+    expect(texts).toEqual([
+      'Weekly hours are not stated.',
+      'Meeting times are not stated. Ask before applying.',
+      'Remote.',
+      'Pay is not stated. Ask what it pays.'
+    ]);
+  });
+
+  it('draws classes only when meetings are unstated', () => {
+    expect(weekCells({ meetings: null }, week).flatMap((r) => r.cells).filter((c) => c.kind !== 'free')).toHaveLength(1);
   });
 });

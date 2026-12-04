@@ -26,20 +26,20 @@ const classHoursHit = (meeting, schedule) => {
   );
 };
 
+// hoursFrom with no hoursTo means "at least that many".
 const hoursNote = (job, limit) => {
-  if (job.hoursFrom == null || job.hoursTo == null) {
-    return {
-      id: 'hours',
-      status: 'check',
-      label: 'Hours vary',
-      text: job.hoursFrom == null
-        ? 'Weekly hours are not stated.'
-        : `At least ${job.hoursFrom} hrs a week, and the total depends on demand.`
-    };
+  if (job.hoursFrom == null) {
+    return { id: 'hours', status: 'check', label: 'Hours not stated', text: 'Weekly hours are not stated.' };
   }
-  const range = job.hoursFrom === job.hoursTo ? `${job.hoursFrom} hrs` : `${job.hoursFrom}–${job.hoursTo} hrs`;
+  const openEnded = job.hoursTo == null;
+  const range = openEnded
+    ? `At least ${job.hoursFrom} hrs`
+    : job.hoursFrom === job.hoursTo ? `${job.hoursFrom} hrs` : `${job.hoursFrom}–${job.hoursTo} hrs`;
   if (job.hoursFrom > limit) {
     return { id: 'hours', status: 'no', label: `Over your ${limit} hr limit`, text: `${range} a week is over your ${limit}-hour limit.` };
+  }
+  if (openEnded) {
+    return { id: 'hours', status: 'check', label: 'Hours vary', text: `${range} a week, and the total depends on demand.` };
   }
   if (job.hoursTo <= limit) {
     return { id: 'hours', status: 'fits', text: `${range} a week is within your ${limit}-hour limit.` };
@@ -52,9 +52,17 @@ const hoursNote = (job, limit) => {
   };
 };
 
+// meetings: null means the listing does not say; [] means there are none.
+// "unstated" marks notes about missing information rather than a possible clash.
 const meetingNotes = (job, schedule) => {
-  const meetings = job.meetings || [];
+  if (job.meetings == null) {
+    return [{ id: 'meetings', status: 'check', unstated: true, label: 'Ask about meetings', text: 'Meeting times are not stated. Ask before applying.' }];
+  }
+  const meetings = job.meetings;
   if (meetings.length === 0) return [{ id: 'meetings', status: 'fits', text: 'No fixed meeting times.' }];
+  if (blockedCount(schedule) === 0 && meetings.some((m) => !m.flexible)) {
+    return [{ id: 'meetings', status: 'check', unstated: true, label: 'Add your classes', text: 'Add your classes in My week to check these meetings.' }];
+  }
   const notes = [];
   for (const meeting of meetings) {
     const hits = classHoursHit(meeting, schedule);
@@ -88,13 +96,15 @@ export function getFit(job, { maxHours, remoteOnly, stipendRequired, schedule })
       : { id: 'workMode', status: 'no', label: 'Not remote', text: 'Not remote, and you want remote only.' });
   }
   if (stipendRequired) {
-    extras.push(job.paid
-      ? { id: 'pay', status: 'fits', text: 'Paid.' }
-      : { id: 'pay', status: 'no', label: 'Unpaid', text: 'Unpaid, and you want paid only.' });
+    if (job.paid == null) extras.push({ id: 'pay', status: 'check', label: 'Pay not stated', text: 'Pay is not stated. Ask what it pays.' });
+    else if (job.paid) extras.push({ id: 'pay', status: 'fits', text: 'Paid.' });
+    else extras.push({ id: 'pay', status: 'no', label: 'Unpaid', text: 'Unpaid, and you want paid only.' });
   }
 
-  const byPriority = [...meetings, hours, ...extras];
-  const worst = byPriority.find((n) => n.status === 'no') || byPriority.find((n) => n.status === 'check');
+  // The label names the worst problem: a clash first, then possible clashes, hours, missing details.
+  const clashFirst = [...meetings, hours, ...extras];
+  const checkOrder = [...meetings.filter((n) => !n.unstated), hours, ...meetings.filter((n) => n.unstated), ...extras];
+  const worst = clashFirst.find((n) => n.status === 'no') || checkOrder.find((n) => n.status === 'check');
   return {
     status: worst ? worst.status : 'fits',
     label: worst ? worst.label : 'Fits your week',
