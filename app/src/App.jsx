@@ -9,7 +9,9 @@ import SavedJobsView from './components/SavedJobsView';
 import EmailDraftModal from './components/EmailDraftModal';
 import { InstallBanner } from './components/InstallPrompt';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
+import DemoDataNotice from './components/DemoDataNotice';
 import { useJobs } from './hooks/useJobs';
+import { isDemoEntry, isDemoWeek } from './lib/demoData';
 import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
 import { CheckCircle2 } from 'lucide-react';
 
@@ -32,9 +34,13 @@ export default function App() {
   // The job list, and when this browser last saw it
   const feed = useJobs();
   const [previousVisit] = useState(() => localStorage.getItem('flexhunter_last_visit'));
+  // Remember which list was seen (not when it was looked at), so nothing posted since is missed.
   useEffect(() => {
-    if (feed.status === 'ready') localStorage.setItem('flexhunter_last_visit', new Date().toISOString());
-  }, [feed.status]);
+    if (feed.status !== 'ready' || !feed.fetchedAt) return;
+    const seen = localStorage.getItem('flexhunter_last_visit');
+    if (!seen || Date.parse(feed.fetchedAt) > Date.parse(seen)) localStorage.setItem('flexhunter_last_visit', feed.fetchedAt);
+  }, [feed.status, feed.fetchedAt]);
+  const [demoKept, setDemoKept] = useState(() => localStorage.getItem('flexhunter_demo_kept') === '1');
 
   // Search Query
   const [searchQuery, setSearchQuery] = useState('');
@@ -234,6 +240,17 @@ export default function App() {
 
   const savedApplications = applications.filter((a) => a.status === 'saved');
 
+  const demoWeek = isDemoWeek(schedule);
+  const demoEntries = applications.filter(isDemoEntry).length;
+  const removeDemoData = () => {
+    if (demoWeek) setSchedule({});
+    setApplications((current) => current.filter((entry) => !isDemoEntry(entry)));
+  };
+  const keepDemoData = () => {
+    localStorage.setItem('flexhunter_demo_kept', '1');
+    setDemoKept(true);
+  };
+
   return (
     <div className="flex h-[100dvh] bg-[#F4F6FB] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
       
@@ -265,6 +282,10 @@ export default function App() {
         {/* Content View Container */}
         <main className="flex-1 min-h-0 p-3 sm:p-4 md:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
           
+          {!demoKept && (demoWeek || demoEntries > 0) && (
+            <DemoDataNotice week={demoWeek} entries={demoEntries > 0} onRemove={removeDemoData} onKeep={keepDemoData} />
+          )}
+
           {activeView === 'feed' && (
             <InstallBanner offer={install.offer} onInstall={install.install} onDismiss={install.dismiss} />
           )}
@@ -341,7 +362,7 @@ export default function App() {
 
       {/* Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-24 left-4 right-4 md:bottom-5 md:left-auto md:right-5 z-50bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
+        <div role="status" className="fixed bottom-24 left-4 right-4 md:bottom-5 md:left-auto md:right-5 z-50 bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>

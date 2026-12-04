@@ -30,6 +30,15 @@ describe('pay from a listing', () => {
     [{ minSalary: 12000, maxSalary: 12000, currency: 'USD', salaryPeriod: 'annual' }, true, 'USD 12,000 a year'],
     [{ description: 'This is an unpaid role.' }, false, 'Unpaid'],
     [{ description: 'We offer unpaid leave.' }, null, 'Pay not stated'],
+    [{ description: 'Benefits include unpaid time-off.' }, null, 'Pay not stated'],
+    [{ description: 'You will handle paid and unpaid tasks.' }, null, 'Pay not stated'],
+    [{ description: 'This is not an unpaid internship.' }, null, 'Pay not stated'],
+    [{ description: 'Unlike unpaid schemes elsewhere, we value your time.' }, null, 'Pay not stated'],
+    [{ description: 'This is a work from home unpaid position for a month.' }, false, 'Unpaid'],
+    [{ description: 'The internship begins as an unpaid program.' }, false, 'Unpaid'],
+    [{ description: 'Stipend: Unpaid' }, false, 'Unpaid'],
+    [{ description: 'This role is unpaid.' }, false, 'Unpaid'],
+    [{ excerpt: 'Unpaid Internship. Responsibilities follow.' }, false, 'Unpaid'],
     [{}, null, 'Pay not stated'],
   ])('reads pay %o', (over, paid, payText) => expect(readPay(role(over))).toEqual({ paid, payText }));
 });

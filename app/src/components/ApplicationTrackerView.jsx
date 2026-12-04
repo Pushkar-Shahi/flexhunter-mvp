@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import AddApplicationModal from './AddApplicationModal';
 import AddNoteModal from './AddNoteModal';
+import { entryLink } from '../lib/links';
 
 export default function ApplicationTrackerView({
   applications,
@@ -411,8 +412,8 @@ export default function ApplicationTrackerView({
                     {/* Saved roles link to the listing; later stages draft an email */}
                     <div className="pt-1 space-y-1.5">
                       {col.id === 'saved' ? (
-                        card.applyLink && (
-                          <a href={card.applyLink} target="_blank" rel="noopener noreferrer" className="w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-500 text-[13px] font-bold text-slate-800 dark:text-slate-200 transition-all text-center flex items-center justify-center space-x-1.5">
+                        entryLink(card) && (
+                          <a href={entryLink(card)} target="_blank" rel="noopener noreferrer" className="w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-500 text-[13px] font-bold text-slate-800 dark:text-slate-200 transition-all text-center flex items-center justify-center space-x-1.5">
                             <span>{getActionButtonText(col.id)}</span>
                           </a>
                         )

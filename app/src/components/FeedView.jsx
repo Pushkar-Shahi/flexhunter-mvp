@@ -100,7 +100,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
     <header className="space-y-1">
       <h1 className="text-2xl md:text-[28px] font-extrabold tracking-tight text-slate-900 dark:text-white">Roles for your week</h1>
       <p className="text-sm text-slate-600 dark:text-slate-400">
-        {classHours ? `${classHours} class hours blocked` : 'Add your classes in My week to spot clashes'} · {maxHours} hour weekly limit
+        {classHours ? `${classHours} class hour${classHours === 1 ? '' : 's'} blocked` : 'Add your classes in My week to spot clashes'} · {maxHours} hour weekly limit
         {remoteOnly ? ' · remote only' : ''}
       </p>
       {feed.status === 'ready' && (

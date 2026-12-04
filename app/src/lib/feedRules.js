@@ -44,14 +44,23 @@ export function readHours(text) {
 const PERIOD = { hourly: ' an hour', daily: ' a day', weekly: ' a week', monthly: ' a month', annual: ' a year', yearly: ' a year' };
 const roleText = (role) => plain(`${role.excerpt ?? ''} ${role.description ?? ''}`);
 
+// "unpaid" counts only when it describes this role: not leave, tasks, other schemes or a denial.
+const ROLE = '(?:internship|role|position|programme|program|opportunity|traineeship)';
+const UNPAID = '(?<!\\bnot\\s)(?<!\\bnot\\san\\s)(?<!\\bnot\\sa\\s)\\bunpaid\\b';
+const SAYS_UNPAID = new RegExp([
+  `${UNPAID}\\s+(?:(?!leave\\b|time\\b)\\w+\\s+)?${ROLE}\\b`,
+  `\\b${ROLE}\\s+(?:is|will be)\\s+(?:an?\\s+)?${UNPAID}`,
+  `\\bthis\\s+is\\s+(?:an?\\s+)?${UNPAID}`,
+  `\\b(?:stipend|salary|compensation|pay|payment)\\s*[:\\-–]\\s*unpaid\\b`
+].join('|'), 'i');
+
 export function readPay(role) {
   const amounts = [role.minSalary, role.maxSalary].filter((n) => Number(n) > 0).map(Number);
   if (amounts.length) {
     const figures = [...new Set(amounts)].map((n) => n.toLocaleString('en-US')).join('–');
     return { paid: true, payText: `${role.currency ? `${plain(role.currency)} ` : ''}${figures}${PERIOD[role.salaryPeriod] ?? ''}` };
   }
-  // "unpaid leave" and the like say nothing about the role's pay.
-  if (/\bunpaid\b(?!\s+(?:leave|time off|invoices?|bills?))/i.test(roleText(role))) return { paid: false, payText: 'Unpaid' };
+  if (SAYS_UNPAID.test(roleText(role))) return { paid: false, payText: 'Unpaid' };
   return { paid: null, payText: 'Pay not stated' };
 }
 

@@ -11,6 +11,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 
+import { entryLink } from '../lib/links';
+
 export default function SavedJobsView({
   savedApplications,
   onRemoveFromSaved,
@@ -111,9 +113,9 @@ export default function SavedJobsView({
                   {app.dateMeta}
                 </span>
 
-                {app.applyLink && (
+                {entryLink(app) && (
                   <a
-                    href={app.applyLink}
+                    href={entryLink(app)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center space-x-1.5 min-h-11 px-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-all"

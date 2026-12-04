@@ -7,8 +7,8 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
   const [company, setCompany] = useState('');
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState('applied');
-  const [hours, setHours] = useState('15');
-  const [stipend, setStipend] = useState('₹10,000 / month');
+  const [hours, setHours] = useState('');
+  const [stipend, setStipend] = useState('');
   const [pill, setPill] = useState('');
   const [pillType, setPillType] = useState('neutral');
   const [jobLink, setJobLink] = useState('');
@@ -24,7 +24,7 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
       title: title.trim(),
       dateMeta: 'Added today',
       status,
-      hoursRange: `${hours} hrs/wk`,
+      hoursRange: hours ? `${hours} hrs/wk` : '',
       stipend: stipend.trim(),
       pill: pill.trim(),
       pillType,
