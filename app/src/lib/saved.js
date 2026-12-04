@@ -2,6 +2,10 @@
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const STAGE = { saved: 'Saved', applied: 'Applied', interview: 'Interview', offers: 'Offer', rejected: 'Closed' };
 
+// Today on this device, as YYYY-MM-DD.
+export const localDay = (date = new Date()) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 // '2026-12-04' -> '4 Dec'
 const shortDate = (iso) => {
   const [, month, day] = iso.split('-').map(Number);

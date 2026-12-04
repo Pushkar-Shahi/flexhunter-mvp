@@ -1,11 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { Search, Globe, Sun, Moon, Download, Upload, RotateCcw, User, Check, Sparkles } from 'lucide-react';
+import { Search, Sun, Moon, Download, Upload, RotateCcw, User, Check, Sparkles } from 'lucide-react';
 
 export default function TopBar({ 
   breadcrumb, 
   searchQuery, 
   setSearchQuery,
-  onOpenExtension,
   theme,
   onToggleTheme,
   onExportData,
@@ -67,15 +66,6 @@ export default function TopBar({
           ) : (
             <Moon className="w-4 h-4 text-slate-600" />
           )}
-        </button>
-
-        {/* Extension Launcher */}
-        <button
-          onClick={onOpenExtension}
-          className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
-        >
-          <Globe className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
-          <span>Extension</span>
         </button>
 
         {/* Live Status indicator */}

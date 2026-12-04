@@ -3,15 +3,16 @@ import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import BottomNav from './components/BottomNav';
 import ProfileAvailabilityView from './components/ProfileAvailabilityView';
-import MatchFeedView from './components/MatchFeedView';
+import FeedView from './components/FeedView';
 import ApplicationTrackerView from './components/ApplicationTrackerView';
 import SavedJobsView from './components/SavedJobsView';
 import ResumeStudioView from './components/ResumeStudioView';
-import ExtensionSimulationView from './components/ExtensionSimulationView';
 import EmailDraftModal from './components/EmailDraftModal';
 import { InstallBanner } from './components/InstallPrompt';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
-import { initialApplications, initialJobsData, initialScheduleSlots } from './data/mockData';
+import { useJobs } from './hooks/useJobs';
+import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
+import { initialApplications, initialScheduleSlots } from './data/mockData';
 import { CheckCircle2 } from 'lucide-react';
 
 export default function App() {
@@ -25,6 +26,13 @@ export default function App() {
   });
 
   const install = useInstallPrompt();
+
+  // The job list, and when this browser last saw it
+  const feed = useJobs();
+  const [previousVisit] = useState(() => localStorage.getItem('flexhunter_last_visit'));
+  useEffect(() => {
+    if (feed.status === 'ready') localStorage.setItem('flexhunter_last_visit', new Date().toISOString());
+  }, [feed.status]);
 
   // Search Query
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,8 +59,6 @@ export default function App() {
   const [dataVersion, setDataVersion] = useState(0);
 
   // Modals State
-  const [isExtensionOpen, setIsExtensionOpen] = useState(false);
-  const [extensionTargetJob, setExtensionTargetJob] = useState(null);
   const [draftEmailApp, setDraftEmailApp] = useState(null);
 
   // Toast State
@@ -107,55 +113,24 @@ export default function App() {
     setTimeout(() => setToastMessage(null), 3200);
   };
 
-  // Save to Board
-  const handleSaveToBoard = (job) => {
-    const exists = applications.find((a) => a.title === job.title);
-    if (exists) {
-      setApplications(applications.filter((a) => a.title !== job.title));
-      showToast(`Removed "${job.title}" from saved list.`);
-    } else {
-      const newCard = {
-        id: `app-saved-${Date.now()}`,
-        company: job.company,
-        title: job.title,
-        dateMeta: "Saved just now",
-        status: "saved",
-        pill: "Saved from feed",
-        pillType: "neutral"
-      };
-      setApplications([newCard, ...applications]);
-      showToast(`Saved "${job.title}" to your saved collection!`);
-    }
+  // Save a role from the list, or take the save back
+  const handleToggleSave = (job) => {
+    const entry = entryFor(applications, job);
+    if (entry && entry.status !== 'saved') return;
+    setApplications((current) => toggleSaved(current, job, localDay()));
+    showToast(entry ? `Removed "${job.title}" from Saved.` : `Saved "${job.title}".`);
+  };
+
+  // The student says they applied on the listing
+  const handleApplied = (job) => {
+    setApplications((current) => markApplied(current, job, localDay()));
+    showToast(`Marked "${job.title}" as applied.`);
   };
 
   // Remove from Saved
   const handleRemoveFromSaved = (appId) => {
     setApplications(applications.filter((a) => a.id !== appId));
     showToast("Role removed from saved list.");
-  };
-
-  // Open Extension from Job
-  const handleApplyViaExtension = (job) => {
-    setExtensionTargetJob(job);
-    setIsExtensionOpen(true);
-  };
-
-  // Callback when user submits from the extension
-  const handleAutoFillAndTrack = (jobMeta) => {
-    const exists = applications.find((a) => a.title === jobMeta.title);
-    if (!exists) {
-      const newCard = {
-        id: `app-applied-${Date.now()}`,
-        company: jobMeta.company,
-        title: jobMeta.title,
-        dateMeta: "Applied just now",
-        status: "applied",
-        pill: "Follow-up due in 5 days",
-        pillType: "dark"
-      };
-      setApplications([newCard, ...applications]);
-    }
-    showToast(`Application submitted! Logged into "Applied" on your Kanban.`);
   };
 
   // Export Data Backup as JSON
@@ -271,17 +246,13 @@ export default function App() {
       {/* Main View Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         
-        {/* Top Bar with Breadcrumb, Search, Theme Toggle, Extension button, Avatar */}
+        {/* Top Bar with breadcrumb, search, theme toggle and data menu */}
         <TopBar
           breadcrumb={getBreadcrumb()}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           theme={theme}
           onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          onOpenExtension={() => {
-            setExtensionTargetJob(initialJobsData[1]);
-            setIsExtensionOpen(true);
-          }}
           onExportData={handleExportData}
           onImportData={handleImportData}
           onResetData={handleResetData}
@@ -315,15 +286,17 @@ export default function App() {
             />
           )}
 
-          {/* Screen 2: Curated Match Feed (Split-Layout) */}
+          {/* Screen 2: Job feed */}
           {activeView === 'feed' && (
-            <MatchFeedView
-              prefs={{ maxHours, remoteOnly, stipendRequired, weekendsOnly, schedule }}
+            <FeedView
+              key={dataVersion}
+              feed={feed}
+              prefs={{ maxHours, remoteOnly, stipendRequired, schedule }}
+              previousVisit={previousVisit}
+              applications={applications}
+              onToggleSave={handleToggleSave}
+              onApplied={handleApplied}
               searchQuery={searchQuery}
-              onApplyViaExtension={handleApplyViaExtension}
-              onSaveToBoard={handleSaveToBoard}
-              isSaved={(id) => applications.some((a) => a.title.includes("UI/UX") && a.status === 'saved')}
-              isApplied={(id) => applications.some((a) => a.title.includes("UI/UX") && a.status === 'applied')}
             />
           )}
 
@@ -332,7 +305,6 @@ export default function App() {
             <ApplicationTrackerView
               applications={applications}
               setApplications={setApplications}
-              onOpenExtensionForJob={handleApplyViaExtension}
               onOpenDraftEmail={(app) => setDraftEmailApp(app)}
             />
           )}
@@ -341,7 +313,6 @@ export default function App() {
           {activeView === 'saved' && (
             <SavedJobsView
               savedApplications={savedApplications}
-              onApplyViaExtension={handleApplyViaExtension}
               onRemoveFromSaved={handleRemoveFromSaved}
               onGoToFeed={() => setActiveView('feed')}
             />
@@ -361,14 +332,6 @@ export default function App() {
         <BottomNav activeView={activeView} setActiveView={setActiveView} savedCount={savedApplications.length} />
       </div>
 
-      {/* Screen 4: Chrome Extension Side-Panel Simulation (Modal Overlay) */}
-      {isExtensionOpen && (
-        <ExtensionSimulationView
-          targetJob={extensionTargetJob}
-          onClose={() => setIsExtensionOpen(false)}
-          onAutoFillAndTrack={handleAutoFillAndTrack}
-        />
-      )}
 
       {/* Actionable Follow-Up Email Generator Modal */}
       {draftEmailApp && (

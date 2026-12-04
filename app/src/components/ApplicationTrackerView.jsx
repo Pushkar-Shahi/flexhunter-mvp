@@ -20,7 +20,6 @@ import AddNoteModal from './AddNoteModal';
 export default function ApplicationTrackerView({
   applications,
   setApplications,
-  onOpenExtensionForJob,
   onOpenDraftEmail
 }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -87,7 +86,7 @@ export default function ApplicationTrackerView({
   const getActionButtonText = (colId) => {
     switch (colId) {
       case 'saved':
-        return 'Apply via Extension';
+        return 'Open listing';
       case 'applied':
       case 'interview':
         return 'Draft Follow-Up Email';
@@ -375,11 +374,12 @@ export default function ApplicationTrackerView({
                     </div>
 
                     {/* Status Pill with High-Visibility Amber Alert */}
-                    {card.pill && (
-                      <div className="flex items-center justify-between">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-xs ${getPillStyle(card.pillType, card.pill)}`}>
-                          {card.pill}
-                        </span>
+                    <div className="flex items-center justify-between gap-2">
+                        {card.pill ? (
+                          <span className={`inline-block px-2.5 py-1 rounded-full text-xs ${getPillStyle(card.pillType, card.pill)}`}>
+                            {card.pill}
+                          </span>
+                        ) : <span />}
                         
                         {/* Quick Stage Selector */}
                         <select
@@ -395,8 +395,7 @@ export default function ApplicationTrackerView({
                           <option value="offers">Offer</option>
                           <option value="rejected">Rejected</option>
                         </select>
-                      </div>
-                    )}
+                    </div>
 
                     {/* Notes Badge if present */}
                     {card.notes && card.notes.length > 0 && (
@@ -409,24 +408,20 @@ export default function ApplicationTrackerView({
                       </div>
                     )}
 
-                    {/* Action Button: Opens Email Draft Modal or Extension */}
+                    {/* Saved roles link to the listing; later stages draft an email */}
                     <div className="pt-1 space-y-1.5">
-                      <button
-                        onClick={() => {
-                          if (col.id === 'saved') {
-                            onOpenExtensionForJob({
-                              company: card.company,
-                              title: card.title
-                            });
-                          } else {
-                            onOpenDraftEmail(card);
-                          }
-                        }}
-                        className="w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-500 text-[13px] font-bold text-slate-800 dark:text-slate-200 transition-all text-center flex items-center justify-center space-x-1.5"
-                      >
-                        {col.id !== 'saved' && <Mail className="w-3 h-3 text-slate-400 dark:text-slate-500" />}
-                        <span>{getActionButtonText(col.id)}</span>
-                      </button>
+                      {col.id === 'saved' ? (
+                        card.applyLink && (
+                          <a href={card.applyLink} target="_blank" rel="noopener noreferrer" className="w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-500 text-[13px] font-bold text-slate-800 dark:text-slate-200 transition-all text-center flex items-center justify-center space-x-1.5">
+                            <span>{getActionButtonText(col.id)}</span>
+                          </a>
+                        )
+                      ) : (
+                        <button type="button" onClick={() => onOpenDraftEmail(card)} className="w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-blue-500 text-[13px] font-bold text-slate-800 dark:text-slate-200 transition-all text-center flex items-center justify-center space-x-1.5">
+                          <Mail className="w-3 h-3 text-slate-400 dark:text-slate-500" />
+                          <span>{getActionButtonText(col.id)}</span>
+                        </button>
+                      )}
 
                       <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
                         <button

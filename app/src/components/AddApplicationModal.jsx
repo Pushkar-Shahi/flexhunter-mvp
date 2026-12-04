@@ -9,8 +9,8 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
   const [status, setStatus] = useState('applied');
   const [hours, setHours] = useState('15');
   const [stipend, setStipend] = useState('₹10,000 / month');
-  const [pill, setPill] = useState('Follow-up due in 5 days');
-  const [pillType, setPillType] = useState('dark');
+  const [pill, setPill] = useState('');
+  const [pillType, setPillType] = useState('neutral');
   const [jobLink, setJobLink] = useState('');
   const [notes, setNotes] = useState('');
 

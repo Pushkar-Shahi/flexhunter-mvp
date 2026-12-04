@@ -13,7 +13,6 @@ import {
 
 export default function SavedJobsView({
   savedApplications,
-  onApplyViaExtension,
   onRemoveFromSaved,
   onGoToFeed
 }) {
@@ -112,13 +111,17 @@ export default function SavedJobsView({
                   {app.dateMeta}
                 </span>
 
-                <button
-                  onClick={() => onApplyViaExtension({ title: app.title, company: app.company })}
-                  className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-2xs"
-                >
-                  <span>Apply via Extension</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                {app.applyLink && (
+                  <a
+                    href={app.applyLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center space-x-1.5 min-h-11 px-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-all"
+                  >
+                    <span>Open listing</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             </div>
           ))}
