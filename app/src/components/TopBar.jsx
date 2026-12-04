@@ -68,26 +68,23 @@ export default function TopBar({
           )}
         </button>
 
-        {/* Live Status indicator */}
-        <div className="hidden sm:flex w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 items-center justify-center text-slate-400 dark:text-slate-500" title="System Status: Ready">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></div>
-        </div>
-
-        {/* User Avatar with Profile & Data Management Menu */}
+        {/* Data menu */}
         <div className="relative">
           <button
             onClick={() => setShowUserMenu(!showUserMenu)}
-            className="w-8 h-8 rounded-full bg-blue-600 text-white font-extrabold text-xs flex items-center justify-center border-2 border-white dark:border-slate-800 shadow-sm cursor-pointer hover:ring-2 hover:ring-blue-500/30 transition-all"
+            type="button"
+            className="w-11 h-11 rounded-full bg-blue-700 text-white flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-blue-500/30 transition-all"
             title="Profile & Data Management"
+            aria-label="Profile and data menu"
           >
-            TS
+            <User className="w-5 h-5" aria-hidden="true" />
           </button>
 
           {showUserMenu && (
             <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
               <div className="p-2.5 border-b border-slate-100 dark:border-slate-800 mb-1">
-                <div className="text-xs font-bold text-slate-900 dark:text-white">Tanmay Shahi</div>
-                <div className="text-[10px] text-slate-400 dark:text-slate-500">Student Developer · MSOT</div>
+                <div className="text-xs font-bold text-slate-900 dark:text-white">Your data</div>
+                <div className="text-[11px] text-slate-600 dark:text-slate-400">Stays in this browser</div>
               </div>
 
               <div className="space-y-0.5">
@@ -120,7 +117,7 @@ export default function TopBar({
                   className="w-full flex items-center space-x-2 px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset Demo Data</span>
+                  <span>Clear my data</span>
                 </button>
               </div>
             </div>

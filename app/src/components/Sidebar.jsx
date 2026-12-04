@@ -1,13 +1,12 @@
 import React from 'react';
-import { Compass, Kanban, Sliders, Bookmark, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Compass, Kanban, Sliders, Bookmark, ChevronLeft, ChevronRight } from 'lucide-react';
 import { InstallCard } from './InstallPrompt';
 
 export const menuItems = [
   { id: 'feed', label: 'Match feed', icon: Compass },
   { id: 'tracker', label: 'Tracker', icon: Kanban },
   { id: 'settings', label: 'My week', icon: Sliders },
-  { id: 'saved', label: 'Saved', icon: Bookmark },
-  { id: 'resume', label: 'Resume', icon: FileText }
+  { id: 'saved', label: 'Saved', icon: Bookmark }
 ];
 
 export function LogoMark({ className = 'w-8 h-8' }) {

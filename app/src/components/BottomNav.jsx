@@ -8,7 +8,7 @@ export default function BottomNav({ activeView, setActiveView, savedCount = 0 })
   return (
     <nav
       aria-label="Mobile"
-      className="md:hidden shrink-0 grid grid-cols-5 gap-1 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800"
+      className="md:hidden shrink-0 grid grid-cols-4 gap-1 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800"
     >
       {menuItems.map(({ id, label, icon: Icon }) => {
         const isActive = activeView === id;

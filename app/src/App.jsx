@@ -6,17 +6,19 @@ import ProfileAvailabilityView from './components/ProfileAvailabilityView';
 import FeedView from './components/FeedView';
 import ApplicationTrackerView from './components/ApplicationTrackerView';
 import SavedJobsView from './components/SavedJobsView';
-import ResumeStudioView from './components/ResumeStudioView';
 import EmailDraftModal from './components/EmailDraftModal';
 import { InstallBanner } from './components/InstallPrompt';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import { useJobs } from './hooks/useJobs';
 import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
-import { initialApplications, initialScheduleSlots } from './data/mockData';
 import { CheckCircle2 } from 'lucide-react';
 
+// A portfolio link the old demo filled in by itself; never treat it as the student's.
+const OLD_DEMO_PORTFOLIO = 'https://behance.net/tanmay-portfolio';
+const ownPortfolio = (link) => (typeof link === 'string' && link !== OLD_DEMO_PORTFOLIO ? link : '');
+
 export default function App() {
-  // Navigation: 'settings' | 'feed' | 'tracker' | 'saved' | 'resume'
+  // Navigation: 'settings' | 'feed' | 'tracker' | 'saved'
   const [activeView, setActiveView] = useState('settings');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -45,16 +47,15 @@ export default function App() {
   const [stipendRequired, setStipendRequired] = useState(
     () => localStorage.getItem('flexhunter_stipend_req') === 'true'
   );
-  const [weekendsOnly, setWeekendsOnly] = useState(
-    () => localStorage.getItem('flexhunter_weekends_only') === 'true'
-  );
   const [schedule, setSchedule] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('flexhunter_schedule')) || initialScheduleSlots;
+      return JSON.parse(localStorage.getItem('flexhunter_schedule')) || {};
     } catch (e) {
-      return initialScheduleSlots;
+      return {};
     }
   });
+  const [name, setName] = useState(() => localStorage.getItem('flexhunter_name') || '');
+  const [portfolio, setPortfolio] = useState(() => ownPortfolio(localStorage.getItem('flexhunter_portfolio_link')));
   // Bumped on reset or import so screens that keep their own copy of saved data reload it.
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -74,7 +75,7 @@ export default function App() {
         console.error(e);
       }
     }
-    return initialApplications;
+    return [];
   });
 
   // Sync theme with <html> class and localStorage
@@ -101,8 +102,12 @@ export default function App() {
   }, [stipendRequired]);
 
   useEffect(() => {
-    localStorage.setItem('flexhunter_weekends_only', String(weekendsOnly));
-  }, [weekendsOnly]);
+    localStorage.setItem('flexhunter_name', name);
+  }, [name]);
+
+  useEffect(() => {
+    localStorage.setItem('flexhunter_portfolio_link', portfolio);
+  }, [portfolio]);
 
   useEffect(() => {
     localStorage.setItem('flexhunter_schedule', JSON.stringify(schedule));
@@ -136,15 +141,15 @@ export default function App() {
   // Export Data Backup as JSON
   const handleExportData = () => {
     const backup = {
-      version: '1.0.0',
+      version: '2.0.0',
       exportedAt: new Date().toISOString(),
       maxHours,
       remoteOnly,
       theme,
       applications,
-      skills: JSON.parse(localStorage.getItem('flexhunter_skills') || '[]'),
       schedule,
-      resumeInfo: JSON.parse(localStorage.getItem('flexhunter_resume_info') || '{}')
+      name,
+      portfolio
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -174,14 +179,14 @@ export default function App() {
         if (data.theme) {
           setTheme(data.theme);
         }
-        if (data.skills) {
-          localStorage.setItem('flexhunter_skills', JSON.stringify(data.skills));
-        }
         if (data.schedule) {
           setSchedule(data.schedule);
         }
-        if (data.resumeInfo) {
-          localStorage.setItem('flexhunter_resume_info', JSON.stringify(data.resumeInfo));
+        if (typeof data.name === 'string') {
+          setName(data.name);
+        }
+        if (typeof data.portfolio === 'string') {
+          setPortfolio(ownPortfolio(data.portfolio));
         }
         setDataVersion((v) => v + 1);
         showToast('Backup restored successfully!');
@@ -192,22 +197,23 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // Reset to Demo Data
+  // Clear everything FlexHunter keeps in this browser
   const handleResetData = () => {
-    if (window.confirm('Reset FlexHunter to default demo state?')) {
+    if (window.confirm('Delete your FlexHunter data from this browser?')) {
       // Only FlexHunter's own keys: other sites on this address share localStorage.
       Object.keys(localStorage)
         .filter((key) => key.startsWith('flexhunter_'))
         .forEach((key) => localStorage.removeItem(key));
-      setApplications(initialApplications);
+      setApplications([]);
       setMaxHours(15);
       setRemoteOnly(true);
       setStipendRequired(false);
-      setWeekendsOnly(false);
-      setSchedule(initialScheduleSlots);
+      setSchedule({});
+      setName('');
+      setPortfolio('');
       setTheme('light');
       setDataVersion((v) => v + 1);
-      showToast('Reset to default demo data.');
+      showToast('Your data was cleared.');
     }
   };
 
@@ -221,8 +227,6 @@ export default function App() {
         return 'Tracker / Applications';
       case 'saved':
         return 'Collections / Saved Jobs';
-      case 'resume':
-        return 'Studio / Resume & Portfolio';
       default:
         return 'FlexHunter';
     }
@@ -275,10 +279,12 @@ export default function App() {
               setRemoteOnly={setRemoteOnly}
               stipendRequired={stipendRequired}
               setStipendRequired={setStipendRequired}
-              weekendsOnly={weekendsOnly}
-              setWeekendsOnly={setWeekendsOnly}
               schedule={schedule}
               setSchedule={setSchedule}
+              name={name}
+              setName={setName}
+              portfolio={portfolio}
+              setPortfolio={setPortfolio}
               onSave={() => {
                 showToast("Preferences saved! Showing your curated match feed.");
                 setActiveView('feed');
@@ -318,15 +324,6 @@ export default function App() {
             />
           )}
 
-          {/* View: Resume Studio */}
-          {activeView === 'resume' && (
-            <ResumeStudioView
-              key={dataVersion}
-              maxHours={maxHours}
-              userSchedule="afternoon"
-            />
-          )}
-
         </main>
 
         <BottomNav activeView={activeView} setActiveView={setActiveView} savedCount={savedApplications.length} />
@@ -337,6 +334,7 @@ export default function App() {
       {draftEmailApp && (
         <EmailDraftModal
           application={draftEmailApp}
+          profile={{ name, portfolio }}
           onClose={() => setDraftEmailApp(null)}
         />
       )}
