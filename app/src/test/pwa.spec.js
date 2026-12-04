@@ -45,7 +45,7 @@ const PAGE = '<script type="module" crossorigin src="./assets/index-abc.js"></sc
   '<link rel="stylesheet" crossorigin href="./assets/index-def.css">';
 
 function loadWorker() {
-  const net = { online: true, page: PAGE };
+  const net = { online: true, page: PAGE, jobs: 'v1' };
   const stores = new Map();
   const handlers = {};
   const urlOf = (request) => (typeof request === 'string' ? request : request.url);
@@ -53,8 +53,9 @@ function loadWorker() {
   const fetch = async (request) => {
     if (!net.online) throw new TypeError('offline');
     const url = urlOf(request);
-    const body = url === SCOPE || url.endsWith('index.html') ? net.page : url;
-    const response = { ok: true, body, text: async () => body, clone: () => response };
+    const isList = url.endsWith('jobs.json');
+    const body = isList ? net.jobs : url === SCOPE || url.endsWith('index.html') ? net.page : url;
+    const response = { ok: !(isList && net.jobs === null), body, text: async () => body, clone: () => response };
     return response;
   };
   const caches = {
@@ -151,6 +152,33 @@ describe('offline service worker', () => {
     expect(saved).toContain(`${SCOPE}assets/index-new.js`);
     expect(saved).not.toContain(`${SCOPE}assets/index-abc.js`);
     expect(saved).toContain(`${SCOPE}manifest.webmanifest`);
+  });
+
+  it('has the job list offline from the first visit', async () => {
+    const worker = loadWorker();
+    await worker.lifecycle('install');
+    worker.net.online = false;
+    expect((await worker.request(`${SCOPE}jobs.json`)).body).toBe('v1');
+  });
+
+  it('takes the newest job list when online, and keeps it', async () => {
+    const worker = loadWorker();
+    await worker.lifecycle('install');
+    worker.net.jobs = 'v2';
+    expect((await worker.request(`${SCOPE}jobs.json`)).body).toBe('v2');
+    worker.net.online = false;
+    expect((await worker.request(`${SCOPE}jobs.json`)).body).toBe('v2');
+  });
+
+  it('installs without a job list, and never saves an error as one', async () => {
+    const worker = loadWorker();
+    worker.net.jobs = null;
+    await worker.lifecycle('install');
+    expect(worker.cachedUrls()).not.toContain(`${SCOPE}jobs.json`);
+    worker.net.jobs = 'v1';
+    await worker.request(`${SCOPE}jobs.json`);
+    worker.net.jobs = null;
+    expect((await worker.request(`${SCOPE}jobs.json`)).body).toBe('v1');
   });
 
   it('leaves other sites, other folders and uploads alone', async () => {

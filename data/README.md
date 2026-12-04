@@ -26,3 +26,10 @@ Add roles you have checked yourself to `picks.json`. It is a list; each entry lo
 - A role disappears after `closesOn`.
 
 This repository is public: add only what the job listing itself makes public.
+
+## The daily publish
+
+The site is rebuilt every morning (06:00 India time) with a fresh job list. GitHub pauses
+scheduled runs in a public repository after 60 days without any change to it. To turn them
+back on: open the repository's **Actions** tab, choose **Deploy FlexHunter MVP to GitHub
+Pages**, and press **Enable workflow**.

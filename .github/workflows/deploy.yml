@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  # A fresh job list every morning: 00:30 UTC is 06:00 in India.
+  schedule:
+    - cron: '30 0 * * *'
   workflow_dispatch:
 
 permissions:
@@ -25,7 +28,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: 'npm'
           cache-dependency-path: app/package-lock.json
 
@@ -33,6 +36,19 @@ jobs:
         run: |
           cd app
           npm ci
+
+      - name: Run Tests
+        run: |
+          cd app
+          npm test
+
+      # Writes app/public/jobs.json; if the feed is down it reuses the list on the live site.
+      - name: Build Job List
+        env:
+          LIVE_JOBS_URL: https://pushkar-shahi.github.io/flexhunter-mvp/jobs.json
+        run: |
+          cd app
+          npm run jobs
 
       - name: Build Production Web App
         run: |
