@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "jobs": "node scripts/build-jobs.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.16.0",

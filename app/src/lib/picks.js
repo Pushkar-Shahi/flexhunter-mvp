@@ -1,5 +1,5 @@
 // The owner's checked roles from data/picks.json. Pure functions; any bad entry stops the build.
-import { DAYS } from './fit';
+import { DAYS } from './fit.js';
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v ?? '');
