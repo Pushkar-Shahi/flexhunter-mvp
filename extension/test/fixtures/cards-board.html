@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head><title>Apply</title></head>
+<body>
+<nav><a href="#">Menu item</a></nav>
+<main>
+  <h1>Marketing Intern at Beta Labs</h1>
+  <p>Help us run campaigns for new students.</p>
+  <form action="/submit" method="post">
+    <fieldset><legend>Can you relocate to Pune?</legend>
+      <label><input type="radio" name="relocate" value="y"> Yes</label>
+      <label><input type="radio" name="relocate" value="n"> No</label>
+    </fieldset>
+    <label for="src">How did you hear about us?</label>
+    <select id="src" name="source"><option value="">Select…</option><option value="ig">Instagram</option><option value="fr">A friend</option></select>
+    <fieldset><legend>Tools you know</legend>
+      <label><input type="checkbox" name="tools" value="excel"> Excel</label>
+      <label><input type="checkbox" name="tools" value="canva"> Canva</label>
+    </fieldset>
+    <span id="city-label">City</span><input aria-labelledby="city-label" name="city" value="Pune">
+    <label>Portfolio link <input type="url" name="link"></label>
+    <div contenteditable="true" aria-label="Anything else?"></div>
+    <button type="button">Add another</button>
+    <input type="submit" value="Send">
+  </form>
+  <iframe src="https://boards.example.org/embed"></iframe>
+  <iframe src="https://www.google.com/recaptcha/api2/anchor"></iframe>
+</main>
+<footer><a href="#">Footer link</a></footer>
+</body>
+</html>
