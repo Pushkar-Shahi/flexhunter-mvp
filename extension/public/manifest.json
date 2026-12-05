@@ -10,5 +10,12 @@
   "action": { "default_title": "Open FlexHunter on this page" },
   "background": { "service_worker": "background.js", "type": "module" },
   "options_ui": { "page": "setup.html", "open_in_tab": true },
+  "content_scripts": [
+    {
+      "matches": ["https://pushkar-shahi.github.io/flexhunter-mvp/*"],
+      "js": ["site.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "icons": { "192": "icon-192.png", "512": "icon-512.png" }
 }

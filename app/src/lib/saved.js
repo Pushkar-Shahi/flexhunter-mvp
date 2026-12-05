@@ -7,7 +7,7 @@ export const localDay = (date = new Date()) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 // '2026-12-04' -> '4 Dec'
-const shortDate = (iso) => {
+export const shortDate = (iso) => {
   const [, month, day] = iso.split('-').map(Number);
   return `${day} ${MONTHS[month - 1]}`;
 };

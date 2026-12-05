@@ -9,9 +9,11 @@ describe('manifest', () => {
     expect(m.host_permissions).toEqual(['https://api.anthropic.com/*']);
   });
 
-  it('runs on no page and shows no panel until the icon is clicked', () => {
+  it('runs only on the FlexHunter website and shows no panel until the icon is clicked', () => {
     const m = manifest();
-    expect(m.content_scripts).toBeUndefined();
+    expect(m.content_scripts).toEqual([
+      { matches: ['https://pushkar-shahi.github.io/flexhunter-mvp/*'], js: ['site.js'], run_at: 'document_idle' }
+    ]);
     expect(m.side_panel).toBeUndefined();
   });
 });

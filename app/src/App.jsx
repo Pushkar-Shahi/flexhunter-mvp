@@ -11,6 +11,7 @@ import { InstallBanner } from './components/InstallPrompt';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import DemoDataNotice from './components/DemoDataNotice';
 import { useJobs } from './hooks/useJobs';
+import { useExtensionHandoff } from './hooks/useExtensionHandoff';
 import { isDemoEntry, isDemoWeek } from './lib/demoData';
 import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
 import { CheckCircle2 } from 'lucide-react';
@@ -123,6 +124,8 @@ export default function App() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3200);
   };
+
+  useExtensionHandoff(setApplications, showToast);
 
   // Save a role from the list, or take the save back
   const handleToggleSave = (job) => {

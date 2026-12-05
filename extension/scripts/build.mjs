@@ -4,7 +4,7 @@ import { build } from 'vite';
 
 await build();
 
-for (const [name, entry] of [['page', 'src/page/main.js']]) {
+for (const [name, entry] of [['page', 'src/page/main.js'], ['site', 'src/site/handoff.js']]) {
   await build({
     configFile: false,
     publicDir: false,
