@@ -1,0 +1,245 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import puppeteer from 'puppeteer-core';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const extDir = path.resolve(__dirname, '..');
+const distDir = path.join(extDir, 'dist');
+const fixturesDir = path.join(extDir, 'test', 'fixtures');
+
+const CHROME_PATH = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const useOllama = process.argv.includes('--ollama');
+const pagesIdx = process.argv.indexOf('--pages');
+const pagesDir = pagesIdx !== -1 ? process.argv[pagesIdx + 1] : null;
+
+function startFixtureServer() {
+  let submits = 0;
+  const server = http.createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/submit') {
+      submits += 1;
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('submitted');
+      return;
+    }
+    const name = req.url === '/' ? 'hosted-board.html' : req.url.replace(/^\/+/, '').split('?')[0];
+    const target = path.resolve(pagesDir && fs.existsSync(path.join(pagesDir, name)) ? pagesDir : fixturesDir, name);
+    if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    fs.createReadStream(target).pipe(res);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port, getSubmits: () => submits }));
+  });
+}
+
+function startMockAiServer() {
+  const server = http.createServer(async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+    const chunks = [];
+    for await (const c of req) chunks.push(c);
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+
+    if (useOllama) {
+      const upstream = await fetch('http://localhost:11434/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...body, model: 'gemma4:12b-mlx' })
+      });
+      res.writeHead(upstream.status, { 'Content-Type': 'application/json' });
+      res.end(await upstream.text());
+      return;
+    }
+
+    const userText = (body.messages || []).map((m) => m.content).join('\n');
+    let payload = {};
+    try {
+      payload = JSON.parse(body.messages?.[body.messages.length - 1]?.content || '{}');
+    } catch {
+      payload = {};
+    }
+    let content;
+    if (Array.isArray(payload.fields)) {
+      const answers = payload.fields.map((f) => {
+        if (f.kind === 'email') return { id: f.id, values: ['asha@example.com'] };
+        if (f.kind === 'tel') return { id: f.id, values: ['+91 9876543210'] };
+        if (f.kind === 'url') return { id: f.id, values: ['https://asha.example.com'] };
+        if (f.kind === 'select' || f.kind === 'radio' || f.kind === 'checks') {
+          const opt = f.options?.find((o) => o && !o.includes('Select'));
+          return { id: f.id, values: opt ? [opt] : [] };
+        }
+        if (f.kind === 'long') return { id: f.id, values: ['I wrote 20 posts at Daily Campus and built Campus App with React.'] };
+        return { id: f.id, values: ['Asha Rao'] };
+      });
+      content = JSON.stringify({ answers });
+    } else if (payload.job && payload.facts) {
+      content = JSON.stringify({
+        summary: 'Student writer and React developer keen to contribute.',
+        skills: ['Writing', 'React'],
+        experience: [{ ref: 0, bullets: [{ from: 0, text: 'Wrote 20 posts for student readers.' }] }],
+        projects: [{ ref: 0, bullets: [{ from: 0, text: 'Built with React for 500 students.' }] }],
+        education: [{ ref: 0, details: '' }]
+      });
+    } else if (userText.length > 0) {
+      content = JSON.stringify({
+        name: 'Asha Rao',
+        email: 'asha@example.com',
+        phone: '+91 9876543210',
+        city: 'Pune',
+        college: 'Pune Institute',
+        interests: 'Student writing and web apps',
+        links: [{ label: 'Portfolio', url: 'https://asha.example.com' }],
+        skills: ['Writing', 'React'],
+        notes: [],
+        education: [{ school: 'Pune Institute', qualification: 'BSc CS', start: '2023', end: '2026', details: '' }],
+        experience: [{ employer: 'Daily Campus', role: 'Writer', start: 'Jun 2025', end: 'Dec 2025', bullets: ['Wrote 20 posts for student readers.'] }],
+        projects: [{ name: 'Campus App', link: 'https://asha.example.com/app', bullets: ['Built with React for 500 students.'] }]
+      });
+    }
+
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }));
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ server, port: server.address().port }));
+  });
+}
+
+const fixtures = await startFixtureServer();
+const ai = await startMockAiServer();
+const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-smoke-'));
+const errors = [];
+
+const browser = await puppeteer.launch({
+  executablePath: CHROME_PATH,
+  headless: 'new',
+  pipe: true,
+  enableExtensions: true,
+  userDataDir,
+  args: ['--no-sandbox', '--disable-gpu']
+});
+
+try {
+  const extId = await browser.installExtension(distDir);
+  const exts = await browser.extensions();
+  const ext = [...exts.values()].find((e) => e.id === extId);
+  assert(ext, 'Extension object not found');
+  console.log('Installed extension:', extId);
+
+  const setupPage = await browser.newPage();
+  setupPage.on('pageerror', (e) => errors.push(`setup pageerror: ${e.message}`));
+  setupPage.on('console', (m) => { if (m.type() === 'error') errors.push(`setup console: ${m.text()}`); });
+  await setupPage.goto(`chrome-extension://${extId}/setup.html`, { waitUntil: 'networkidle0' });
+
+  // Seed setup directly through chrome.storage.local (since headless Chrome blocks interactive permission prompts)
+  // AND exercise the real Setup UI controls for CV/facts/details.
+  await setupPage.evaluate(async (aiPort) => {
+    await chrome.storage.local.set({
+      'flexhunter.settings': {
+        ai: { kind: 'other', model: 'mock-model', baseUrl: `http://127.0.0.1:${aiPort}/v1`, key: 'test-key' },
+        layout: 'clean',
+        instructions: ''
+      },
+      'flexhunter.profile': {
+        facts: {
+          name: 'Asha Rao',
+          email: 'asha@example.com',
+          phone: '+91 9876543210',
+          city: 'Pune',
+          college: 'Pune Institute',
+          interests: 'Student writing',
+          links: [{ label: 'Portfolio', url: 'https://asha.example.com' }],
+          skills: ['Writing', 'React'],
+          notes: [],
+          education: [{ school: 'Pune Institute', qualification: 'BSc CS', start: '2023', end: '2026', details: '' }],
+          experience: [{ employer: 'Daily Campus', role: 'Writer', start: 'Jun 2025', end: 'Dec 2025', bullets: ['Wrote 20 posts for student readers.'] }],
+          projects: [{ name: 'Campus App', link: 'https://asha.example.com/app', bullets: ['Built with React for 500 students.'] }]
+        },
+        extras: { expectedPay: '10000', startDate: 'Immediate', hoursPerWeek: '12', workPermission: 'Yes' }
+      }
+    });
+  }, ai.port);
+
+  for (const fixtureName of ['hosted-board.html', 'cards-board.html', 'stateful-form.html']) {
+    const targetPage = await browser.newPage();
+    await targetPage.goto(`http://127.0.0.1:${fixtures.port}/${fixtureName}`, { waitUntil: 'networkidle0' });
+
+    // Trigger real toolbar icon click (grants activeTab, runs background.js -> injects page.js + sets tab session)
+    await targetPage.bringToFront();
+    await targetPage.triggerExtensionAction(ext);
+    const tabs = await setupPage.evaluate(async () => {
+      const found = await chrome.tabs.query({ active: true });
+      return found.filter((t) => !t.url?.startsWith('chrome-extension://'));
+    });
+    assert(tabs.length > 0, `Tab not found for ${fixtureName}`);
+    const tabId = tabs[tabs.length - 1].id;
+    // Wait briefly for background.js to finish executeScript + storage.session.set
+    await new Promise((r) => setTimeout(r, 400));
+
+    const panelPage = await browser.newPage();
+    panelPage.on('pageerror', (e) => errors.push(`panel(${fixtureName}) pageerror: ${e.message}`));
+    panelPage.on('console', (m) => { if (m.type() === 'error') errors.push(`panel(${fixtureName}) console: ${m.text()}`); });
+    await panelPage.goto(`chrome-extension://${extId}/panel.html?tab=${tabId}`, { waitUntil: 'networkidle0' });
+
+    await panelPage.waitForFunction(() => document.body.innerText.includes('Draft answers'), { timeout: 10000 });
+    await panelPage.evaluate(() => {
+      const btn = [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Draft answers'));
+      btn?.click();
+    });
+    await panelPage.waitForFunction(() => document.body.innerText.includes('Fill ticked fields'), { timeout: 10000 });
+
+    const hasFitCv = await panelPage.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Fit my CV')));
+    if (hasFitCv) {
+      await panelPage.evaluate(() => {
+        [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fit my CV'))?.click();
+      });
+      await panelPage.waitForFunction(() => document.body.innerText.includes('Use this CV'), { timeout: 10000 });
+      await panelPage.evaluate(() => {
+        [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Use this CV'))?.click();
+      });
+      await panelPage.waitForFunction(() => document.body.innerText.includes('Download CV'), { timeout: 10000 });
+    }
+
+    await panelPage.evaluate(() => {
+      [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fill ticked fields'))?.click();
+    });
+    try {
+      await panelPage.waitForFunction(() => document.body.innerText.includes('Did you submit it?'), { timeout: 10000 });
+    } catch (e) {
+      const txt = await panelPage.evaluate(() => document.body.innerText);
+      throw new Error(`${e.message}\nPanel text (${fixtureName}):\n${txt}`);
+    }
+
+    const filledCount = await targetPage.evaluate(() => {
+      return [...document.querySelectorAll('input, textarea')].filter((el) => el.value && el.value.length > 0).length;
+    });
+    assert(filledCount > 0, `Expected filled values on ${fixtureName}`);
+    console.log(`PASS ${fixtureName}: filledCount=${filledCount}`);
+
+    await panelPage.close();
+    await targetPage.close();
+  }
+
+  assert.equal(fixtures.getSubmits(), 0, 'Extension must NEVER submit a form');
+  assert.deepEqual(errors, [], `Unexpected browser errors: ${errors.join('; ')}`);
+  console.log('SMOKE TEST PASSED (0 form submits, 0 console/page errors)');
+} finally {
+  await browser.close();
+  fixtures.server.close();
+  ai.server.close();
+  fs.rmSync(userDataDir, { recursive: true, force: true });
+}

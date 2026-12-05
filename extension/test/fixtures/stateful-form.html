@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head><title>Frontend Intern - Stateful Co</title></head>
+<body>
+<main>
+  <h1>Frontend Intern at Stateful Co</h1>
+  <p>Build accessible web apps for students. 12 hours per week, remote.</p>
+  <form id="app-form" action="/submit" method="post">
+    <label for="s-name">Full name *</label>
+    <input id="s-name" name="name" type="text" required>
+
+    <label for="s-email">Email *</label>
+    <input id="s-email" name="email" type="email" required>
+
+    <label for="s-why">Why Stateful Co?</label>
+    <textarea id="s-why" name="why"></textarea>
+
+    <label for="s-cv">Upload Resume/CV</label>
+    <input id="s-cv" name="cv" type="file" accept=".pdf">
+
+    <button type="submit">Submit application</button>
+  </form>
+</main>
+<script>
+  const state = { name: '', email: '', why: '' };
+  for (const [id, key] of [['s-name', 'name'], ['s-email', 'email'], ['s-why', 'why']]) {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => {
+      state[key] = el.value;
+      // Simulate framework re-render from component state
+      queueMicrotask(() => { if (el.value !== state[key]) el.value = state[key]; });
+    });
+  }
+</script>
+</body>
+</html>
