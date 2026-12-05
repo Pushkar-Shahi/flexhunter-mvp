@@ -87,6 +87,12 @@ describe('checking the reply', () => {
     expect(long.note).toBe('too long: 7 of 5');
   });
 
+  it('does not count digits inside a project link as a fact', () => {
+    const linked = { ...profile, facts: normalizeFacts({ projects: [{ name: 'Blog', link: 'https://blog.example/777' }] }) };
+    const [draft] = checkAnswers({ answers: [{ id: 'w', values: ['I had 777 readers'] }] }, [field('w', 'long')], linked);
+    expect(draft.status).toBe('check');
+  });
+
   it('never ticks a field that already holds something, or a lone tick box', () => {
     expect(answer(field('c', 'text', { current: ['Pune'] }), 'Pune')).toMatchObject({ status: 'ok', tick: false });
     expect(answer(field('k', 'check'), 'yes')).toMatchObject({ values: ['yes'], status: 'check', tick: false });

@@ -34,6 +34,9 @@ export function factsText(value) {
   return Object.values(value).map(factsText).filter(Boolean).join('\n');
 }
 
+// The parts that can back up a figure: digits inside contact details and links say nothing about the person.
+export const claims = (facts) => ({ ...facts, email: '', phone: '', links: [], projects: facts.projects.map((p) => ({ ...p, link: '' })) });
+
 const replyShape = (shape) =>
   arrayOf(Object.fromEntries(Object.entries(shape).map(([key, clean]) => [key, clean === texts ? strings : string])));
 

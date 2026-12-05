@@ -1,5 +1,5 @@
 // What the AI is asked about a form, and what of its reply may be offered to the person.
-import { factsText } from './facts';
+import { claims, factsText } from './facts';
 import { numbersIn } from './numbers';
 import { arrayOf, object, string, strings } from './schema';
 
@@ -92,8 +92,7 @@ function judge(field, values, profile, known) {
 
 export function checkAnswers(reply, fields, profile) {
   const replies = new Map((Array.isArray(reply?.answers) ? reply.answers : []).map((a) => [a?.id, a?.values]));
-  // Digits inside a phone number or a link are not facts the AI may quote.
-  const known = new Set(numbersIn(factsText({ ...profile, facts: { ...profile.facts, email: '', phone: '', links: [] } })));
+  const known = new Set(numbersIn(factsText([claims(profile.facts), profile.extras])));
   return fields.map((field) => {
     const values = [replies.get(field.id)].flat().filter((v) => typeof v === 'string' && v.trim());
     const result = judge(field, values, profile, known);
