@@ -28,6 +28,11 @@ describe('messages to the page script', () => {
     expect(document.getElementById('name').value).toBe('Asha Rao');
   });
 
+  it('names this page when pinged, without reading it', () => {
+    const reply = handle({ type: 'fh:read' });
+    expect(handle({ type: 'fh:ping' })).toEqual({ ok: true, pageKey: reply.pageKey });
+  });
+
   it('never reuses a field id, so answers from an older read land nowhere', () => {
     const first = handle({ type: 'fh:read' });
     const second = handle({ type: 'fh:read' });

@@ -10,6 +10,7 @@ export function createPageHandler(doc, putFile = viaDataTransfer) {
   let registry = new Map();
   let firstId = 1;
   return (message) => {
+    if (message?.type === 'fh:ping') return { ok: true, pageKey };
     if (message?.type === 'fh:read') {
       const { registry: found, nextId, ...page } = readPage(doc, { firstId });
       registry = found;
