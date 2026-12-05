@@ -23,6 +23,8 @@ export class AIError extends Error {
 
 export const LOCAL_URL = 'http://localhost:11434/v1';
 const SAFE_URL = /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)([:/]|$))/i;
+// The facts and the key only travel encrypted, or stay on this computer.
+export const isSafeAddress = (url) => SAFE_URL.test(url);
 const FALLBACK_MODEL = 'claude-opus-5-5';
 
 const kindOfStatus = (status) => {
@@ -106,8 +108,8 @@ async function askCompatible(ai, { system, prompt, schema }, fetchFn) {
 export async function askAI(ai, request, { Client = Anthropic, fetchFn = (...args) => fetch(...args) } = {}) {
   if (ai.kind === 'claude' && ai.key) return askClaude(ai, request, Client);
   const ready =
-    (ai.kind === 'local' && ai.model && SAFE_URL.test(ai.baseUrl || LOCAL_URL)) ||
-    (ai.kind === 'other' && ai.key && ai.model && SAFE_URL.test(ai.baseUrl));
+    (ai.kind === 'local' && ai.model && isSafeAddress(ai.baseUrl || LOCAL_URL)) ||
+    (ai.kind === 'other' && ai.key && ai.model && isSafeAddress(ai.baseUrl));
   if (!ready) throw new AIError('setup');
   return askCompatible(ai, request, fetchFn);
 }
