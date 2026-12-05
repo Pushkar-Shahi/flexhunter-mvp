@@ -82,7 +82,7 @@ function currentOf(elements, kind) {
   return value ? [value] : [];
 }
 
-const screenOf = (el, label, options) =>
+export const screenOf = (el, label, options) =>
   screenField({
     type: el.type,
     autocomplete: el.getAttribute('autocomplete') ?? '',
