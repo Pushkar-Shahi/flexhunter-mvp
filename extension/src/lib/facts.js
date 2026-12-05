@@ -1,5 +1,6 @@
 // The fact list: the only thing the helper may say about a person.
 import { numbersIn } from './numbers';
+import { arrayOf, object, string, strings } from './schema';
 
 const text = (value) => (typeof value === 'string' || typeof value === 'number' ? String(value).trim() : '');
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -33,18 +34,13 @@ export function factsText(value) {
   return Object.values(value).map(factsText).filter(Boolean).join('\n');
 }
 
-const string = { type: 'string' };
-const strings = { type: 'array', items: string };
-const object = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
-const arrayOf = (shape) => ({
-  type: 'array',
-  items: object(Object.fromEntries(Object.entries(shape).map(([key, clean]) => [key, clean === texts ? strings : string])))
-});
+const replyShape = (shape) =>
+  arrayOf(Object.fromEntries(Object.entries(shape).map(([key, clean]) => [key, clean === texts ? strings : string])));
 
 const FACTS_SCHEMA = object({
   ...Object.fromEntries(SINGLE.map((key) => [key, string])),
   skills: strings,
-  ...Object.fromEntries(Object.entries(SHAPES).map(([key, shape]) => [key, arrayOf(shape)]))
+  ...Object.fromEntries(Object.entries(SHAPES).map(([key, shape]) => [key, replyShape(shape)]))
 });
 
 export const buildFactsRequest = (cvText) => ({
