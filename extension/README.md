@@ -2,6 +2,9 @@
 
 A Manifest V3 browser extension that reads job application forms on the current tab, drafts answers and a tailored PDF CV from your saved facts using your own AI, fills only the fields you approve, and sends confirmed applications to your FlexHunter Tracker.
 
+**Works on:** most job-application pages (Indeed, Wellfound, company career pages, and others).
+**Blocked on:** LinkedIn and Internshala — both platforms restrict automated form tools. FlexHunter shows a clear notice instead of silently failing.
+
 ## Install (Unpacked)
 
 1. Build the extension:

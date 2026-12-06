@@ -123,7 +123,10 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
       <div className="space-y-5 pb-12">
         {header}
         <Message>
-          <p>Couldn't load the job list.</p>
+          <p>Couldn't reach the job list.</p>
+          <p className="text-xs text-slate-500 mt-1">
+            FlexHunter pulls fresh roles daily from the Himalayas feed. If it's down, the last working list stays visible.
+          </p>
           <button type="button" onClick={feed.reload} className={secondaryButton}>Try again</button>
         </Message>
       </div>

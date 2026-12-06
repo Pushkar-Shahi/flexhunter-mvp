@@ -91,7 +91,7 @@ describe('the job feed screen', () => {
 
   it('offers a retry when the list cannot load', async () => {
     const { reload } = show({ status: 'error' });
-    expect(screen.getByText("Couldn't load the job list.")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't reach the job list.")).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(reload).toHaveBeenCalled();
   });

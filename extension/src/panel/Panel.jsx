@@ -177,7 +177,14 @@ export default function Panel({ tabId, deps = defaultDeps }) {
   if (record.state === 'blocked') {
     return (
       <main className="panel">
-        <p>FlexHunter does not run on {record.site}.</p>
+        <section>
+          <p className="warning">
+            FlexHunter does not run on {record.site} — its terms restrict automated form-filling tools.
+          </p>
+          <p className="hint">
+            You can still use FlexHunter on other job sites, including Indeed, Wellfound, and most company career pages.
+          </p>
+        </section>
       </main>
     );
   }
