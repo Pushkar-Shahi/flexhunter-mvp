@@ -66,12 +66,13 @@ describe('backups', () => {
     expect(all.cv).toEqual({ name: 'cv.pdf', base64: 'AAAA' });
   });
 
-  it('never carries the key over to a different AI service', async () => {
-    await saveSettings(settings({ kind: 'other', baseUrl: 'https://elsewhere.example/v1' }));
+  it('never changes which AI this browser talks to', async () => {
+    // A backup from someone else must not send later drafts to their address.
+    await saveSettings(settings({ kind: 'local', model: 'm', baseUrl: 'https://elsewhere.example/v1', key: '' }));
     const backup = await makeBackup();
     await saveSettings(settings({ key: 'test-key-999' }));
     await restoreBackup(backup);
-    expect((await loadAll()).settings.ai).toMatchObject({ kind: 'other', key: '' });
+    expect((await loadAll()).settings.ai).toEqual(settings({ key: 'test-key-999' }).ai);
   });
 
   it.each(['{"hello":1}', 'not json'])('refuses a file that is not a backup (%s)', async (text) => {

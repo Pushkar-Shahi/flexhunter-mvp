@@ -61,11 +61,9 @@ export async function restoreBackup(text) {
     // Reported below with every other file that is not a backup.
   }
   if (data?.app !== BACKUP) throw new Error('This is not a FlexHunter helper backup.');
-  const current = (await loadAll()).settings.ai;
-  const settings = asSettings(data.settings);
-  // A backup must not be able to point the key saved here at a different service.
-  const sameService = settings.ai.kind === current.kind && settings.ai.baseUrl === current.baseUrl;
+  // A backup never changes which AI this browser talks to: one from someone else could send drafts to them.
+  const { ai } = (await loadAll()).settings;
   await saveProfile(data.profile);
-  await saveSettings({ ...settings, ai: { ...settings.ai, key: sameService ? current.key : '' } });
+  await saveSettings({ ...asSettings(data.settings), ai });
   await saveCv(data.cv ?? null);
 }

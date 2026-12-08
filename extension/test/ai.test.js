@@ -108,7 +108,10 @@ describe('the key', () => {
     ['Claude without a key', claude({ key: '' })],
     ['a service without a key', other({ key: '' })],
     ['a service on plain http', other({ baseUrl: 'http://api.example.com/v1' })],
-    ['a service without a model', other({ model: '' })]
+    ['a service without a model', other({ model: '' })],
+    ['a host disguised behind localhost', other({ baseUrl: 'http://localhost:x@evil.example/v1' })],
+    ['a local model at a disguised host', { kind: 'local', model: 'm', baseUrl: 'http://localhost:x@evil.example/v1', key: '' }],
+    ['a name and password in the address', other({ baseUrl: 'https://user:pw@api.example.com/v1' })]
   ])('sends nothing with %s', async (_, ai) => {
     const { Client } = fakeClient();
     const fetchFn = vi.fn();
