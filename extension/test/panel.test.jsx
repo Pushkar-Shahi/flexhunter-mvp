@@ -101,7 +101,8 @@ describe('before a page can be read', () => {
 
   it.each(['LinkedIn', 'Internshala'])('stays off %s', async (name) => {
     await open({ state: 'blocked', record: { site: name } });
-    await screen.findByText(`FlexHunter does not run on ${name} — its terms restrict automated form-filling tools.`);
+    await screen.findByText(`FlexHunter does not run on ${name}.`);
+    expect(screen.queryByText(/terms restrict|Indeed|Wellfound/)).toBeNull();
     expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
   });
 

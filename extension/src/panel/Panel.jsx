@@ -189,12 +189,8 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     return (
       <main className="panel">
         <section>
-          <p className="warning">
-            FlexHunter does not run on {record.site} — its terms restrict automated form-filling tools.
-          </p>
-          <p className="hint">
-            You can still use FlexHunter on other job sites, including Indeed, Wellfound, and most company career pages.
-          </p>
+          <p className="warning">FlexHunter does not run on {record.site}.</p>
+          <p className="hint">You can still fill this form yourself.</p>
         </section>
       </main>
     );
