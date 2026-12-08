@@ -22,9 +22,18 @@ export class AIError extends Error {
 }
 
 export const LOCAL_URL = 'http://localhost:11434/v1';
-const SAFE_URL = /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)([:/]|$))/i;
-// The facts and the key only travel encrypted, or stay on this computer.
-export const isSafeAddress = (url) => SAFE_URL.test(url);
+// The facts and the key only travel encrypted, or stay on this computer. The address is parsed, so
+// "http://localhost:x@elsewhere" is seen for the host it really names; a name or password in it is refused.
+export function isSafeAddress(url) {
+  let address;
+  try {
+    address = new URL(url);
+  } catch {
+    return false;
+  }
+  if (address.username || address.password) return false;
+  return address.protocol === 'https:' || (address.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(address.hostname));
+}
 const FALLBACK_MODEL = 'claude-opus-5-5';
 
 const kindOfStatus = (status) => {

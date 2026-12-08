@@ -10,8 +10,9 @@ function event() {
   };
 }
 
-function area(name, changed) {
+function area(name, changed, quota = Infinity) {
   const data = new Map();
+  const fits = (items) => JSON.stringify([...new Map([...data, ...Object.entries(items)])]).length <= quota;
   const names = (keys) => (typeof keys === 'string' ? [keys] : Array.isArray(keys) ? keys : Object.keys(keys));
   return {
     get: vi.fn(async (keys) => {
@@ -19,6 +20,7 @@ function area(name, changed) {
       return Object.fromEntries(wanted.filter((k) => data.has(k)).map((k) => [k, structuredClone(data.get(k))]));
     }),
     set: vi.fn(async (items) => {
+      if (!fits(items)) throw new Error('Session storage quota bytes exceeded. Values were not stored.');
       const changes = {};
       for (const [key, value] of Object.entries(items)) {
         changes[key] = { oldValue: data.get(key), newValue: structuredClone(value) };
@@ -39,14 +41,14 @@ function area(name, changed) {
   };
 }
 
-export function fakeChrome() {
+export function fakeChrome({ sessionQuota } = {}) {
   const onChanged = event();
   const changed = (changes, name) => onChanged.emit(changes, name);
   return {
-    storage: { local: area('local', changed), session: area('session', changed), onChanged },
+    storage: { local: area('local', changed), session: area('session', changed, sessionQuota), onChanged },
     sidePanel: { setOptions: vi.fn(async () => {}), open: vi.fn(async () => {}) },
     scripting: { executeScript: vi.fn(async () => []) },
-    tabs: { sendMessage: vi.fn(), create: vi.fn(async () => ({})) },
+    tabs: { sendMessage: vi.fn(), create: vi.fn(async () => ({})), onRemoved: event() },
     runtime: {
       getURL: vi.fn((path) => `chrome-extension://test/${path}`),
       openOptionsPage: vi.fn(async () => {}),

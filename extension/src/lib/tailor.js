@@ -1,6 +1,7 @@
 // Fits the CV to a job. The AI may only choose, reorder and reword; this file checks that it did no more.
 import { AIError } from './ai';
 import { claims, factsText } from './facts';
+import { knownWords, newNames, plain, wordsOf } from './names';
 import { numbersIn } from './numbers';
 import { arrayOf, integer, object, string, strings } from './schema';
 
@@ -62,32 +63,19 @@ export function toCvDraft(reply, facts) {
   return draft;
 }
 
-const WORD = /[\p{L}\p{N}]+(?:[.'’-][\p{L}\p{N}]+)*[+#]*/gu;
-const MONTH = /^(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)$/;
-
-const wordsOf = (value) => value.match(WORD) ?? [];
-const bare = (word) => word.replace(/['’]s$/, '');
-const plain = (word) => {
-  const lower = bare(word).toLowerCase();
-  return MONTH.test(lower) ? lower.slice(0, 3) : lower;
-};
-const startsSentence = (value, index) => /(^|[.!?•\n])["'“‘(\s]*$/.test(value.slice(0, index));
 const sentences = (value) => value.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
 
-// Numbers not among the known ones, and capitalised words (other than sentence openers) never seen before.
+// Numbers not among the known ones, and names never seen before.
 function problemsIn(value, numbers, words) {
   const found = numbersIn(value)
     .filter((n) => !numbers.has(n))
     .map((n) => ({ kind: 'number', value: n }));
-  for (const { 0: word, index } of value.matchAll(WORD)) {
-    if (!/\p{Lu}/u.test(word) || /^I(['’]|$)/.test(word) || startsSentence(value, index) || words.has(plain(word))) continue;
-    found.push({ kind: 'name', value: bare(word) });
-  }
+  found.push(...newNames(value, words).map((name) => ({ kind: 'name', value: name })));
   return [...new Map(found.map((p) => [`${p.kind} ${p.value}`, p])).values()];
 }
 
 export function checkCv(draft, facts, job) {
-  const words = new Set(wordsOf(`${factsText(facts)}\n${job.company}\n${job.title}`).map(plain));
+  const words = knownWords(`${factsText(facts)}\n${job.company}\n${job.title}`);
   const claimed = claims(facts);
   const notes = numbersIn(facts.notes.join('\n'));
   const numbersOf = (section, ref) => new Set([...numbersIn(factsText(claimed[section][ref])), ...notes]);

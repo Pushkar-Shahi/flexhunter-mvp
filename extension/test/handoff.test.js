@@ -60,6 +60,31 @@ describe('site handoff content script', () => {
     stop();
   });
 
+  it('reads only the confirmed applications, never the key, facts or CV', async () => {
+    const api = fakeChrome();
+    globalThis.chrome = api;
+    await addSent({ id: 'item-1', company: 'Acme', title: 'Intern', applyLink: '', confirmedAt: '' });
+    const listeners = new Set();
+    const win = {
+      location: { origin: 'https://pushkar-shahi.github.io' },
+      postMessage: () => {},
+      addEventListener: (_type, fn) => listeners.add(fn),
+      removeEventListener: () => {}
+    };
+    // The website script runs without any global chrome of its own in these tests.
+    delete globalThis.chrome;
+    api.storage.local.get.mockClear();
+    startHandoff(win, api);
+    await flush();
+    for (const fn of listeners) {
+      await fn({ source: win, origin: win.location.origin, data: { source: 'flexhunter-app', type: 'received', ids: ['item-1'] } });
+    }
+    const asked = api.storage.local.get.mock.calls.flatMap(([keys]) => [keys].flat());
+    expect(asked.length).toBeGreaterThan(0);
+    expect(new Set(asked)).toEqual(new Set(['flexhunter.sent']));
+    expect((await api.storage.local.get('flexhunter.sent'))['flexhunter.sent']).toEqual([]);
+  });
+
   it('posts nothing when there are no pending items', async () => {
     const api = fakeChrome();
     globalThis.chrome = api;
