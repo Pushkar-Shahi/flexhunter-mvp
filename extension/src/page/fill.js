@@ -34,7 +34,7 @@ function apply(elements, kind, values) {
     return true;
   }
   if (kind === 'check') {
-    if ((values[0] === 'yes') !== el.checked) el.click();
+    if ((String(values[0]).toLowerCase() === 'yes') !== el.checked) el.click();
     return true;
   }
   if (kind === 'select') {

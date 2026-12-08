@@ -59,7 +59,7 @@ function FieldControl({ field, draft, onChange }) {
           type="checkbox"
           aria-label={field.label}
           checked={Boolean(value)}
-          onChange={(e) => onChange(e.target.checked ? [field.options[0] || 'Yes'] : [])}
+          onChange={(e) => onChange(e.target.checked ? ['yes'] : [])}
         />
         <span>{field.label}</span>
       </label>
