@@ -119,6 +119,37 @@ function startMockAiServer() {
   });
 }
 
+const WHY = 'I wrote 20 posts at Daily Campus and built Campus App with React.';
+// Every control on each page after filling. Files read 'pdf' when a non-empty PDF is attached.
+// `tick` lists answers the person ticks themselves because the helper flagged them for checking.
+const CASES = {
+  'hosted-board.html': {
+    tick: [],
+    expect: { name: 'Asha Rao', email: 'asha@example.com', phone: '+91 9876543210', why: WHY, resume: ['pdf'], cover: [], website_hp: '', token: 'x', locked: 'A1' }
+  },
+  'cards-board.html': {
+    tick: ['Can you relocate to Pune?'],
+    expect: { relocate: ['y'], source: 'ig', tools: ['excel'], city: 'Pune', link: 'https://asha.example.com', 'Anything else?': WHY }
+  },
+  'stateful-form.html': {
+    tick: [],
+    expect: { name: 'Asha Rao', email: 'asha@example.com', why: WHY, cv: ['pdf'] }
+  }
+};
+
+function snapshot() {
+  const out = {};
+  for (const el of document.querySelectorAll('input, textarea, select, [contenteditable]')) {
+    if (el.type === 'submit') continue;
+    const key = el.name || el.id || el.getAttribute('aria-label');
+    if (el.type === 'radio' || el.type === 'checkbox') out[key] = [...(out[key] ?? []), ...(el.checked ? [el.value] : [])];
+    else if (el.type === 'file') out[key] = [...el.files].map((f) => (f.name.endsWith('.pdf') && f.type === 'application/pdf' && f.size > 0 ? 'pdf' : f.name));
+    else if (el.isContentEditable) out[key] = el.textContent;
+    else out[key] = el.value;
+  }
+  return out;
+}
+
 const fixtures = await startFixtureServer();
 const ai = await startMockAiServer();
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-smoke-'));
@@ -163,8 +194,8 @@ try {
           college: 'Pune Institute',
           interests: 'Student writing',
           links: [{ label: 'Portfolio', url: 'https://asha.example.com' }],
-          skills: ['Writing', 'React'],
-          notes: [],
+          skills: ['Writing', 'React', 'Excel'],
+          notes: ['Found this role on Instagram.'],
           education: [{ school: 'Pune Institute', qualification: 'BSc CS', start: '2023', end: '2026', details: '' }],
           experience: [{ employer: 'Daily Campus', role: 'Writer', start: 'Jun 2025', end: 'Dec 2025', bullets: ['Wrote 20 posts for student readers.'] }],
           projects: [{ name: 'Campus App', link: 'https://asha.example.com/app', bullets: ['Built with React for 500 students.'] }]
@@ -174,7 +205,7 @@ try {
     });
   }, ai.port);
 
-  for (const fixtureName of ['hosted-board.html', 'cards-board.html', 'stateful-form.html']) {
+  for (const [fixtureName, want] of Object.entries(CASES)) {
     const targetPage = await browser.newPage();
     await targetPage.goto(`http://127.0.0.1:${fixtures.port}/${fixtureName}`, { waitUntil: 'networkidle0' });
 
@@ -202,18 +233,17 @@ try {
     });
     await panelPage.waitForFunction(() => document.body.innerText.includes('Fill ticked fields'), { timeout: 10000 });
 
-    const hasFitCv = await panelPage.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.textContent.includes('Fit my CV')));
-    if (hasFitCv) {
-      await panelPage.evaluate(() => {
-        [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fit my CV'))?.click();
-      });
-      await panelPage.waitForFunction(() => document.body.innerText.includes('Use this CV'), { timeout: 10000 });
-      await panelPage.evaluate(() => {
-        [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Use this CV'))?.click();
-      });
-      await panelPage.waitForFunction(() => document.body.innerText.includes('Download CV'), { timeout: 10000 });
-    }
+    // The CV step shows on every page, so a CV can be downloaded where it cannot be attached.
+    await panelPage.evaluate(() => {
+      [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fit my CV'))?.click();
+    });
+    await panelPage.waitForFunction(() => document.body.innerText.includes('Use this CV'), { timeout: 10000 });
+    await panelPage.evaluate(() => {
+      [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Use this CV'))?.click();
+    });
+    await panelPage.waitForFunction(() => document.body.innerText.includes('Download CV'), { timeout: 10000 });
 
+    for (const label of want.tick) await panelPage.click(`input[aria-label="Fill ${label}"]`);
     await panelPage.evaluate(() => {
       [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fill ticked fields'))?.click();
     });
@@ -224,11 +254,10 @@ try {
       throw new Error(`${e.message}\nPanel text (${fixtureName}):\n${txt}`);
     }
 
-    const filledCount = await targetPage.evaluate(() => {
-      return [...document.querySelectorAll('input, textarea')].filter((el) => el.value && el.value.length > 0).length;
-    });
-    assert(filledCount > 0, `Expected filled values on ${fixtureName}`);
-    console.log(`PASS ${fixtureName}: filledCount=${filledCount}`);
+    // Let a page that re-renders from its own state settle first.
+    await new Promise((r) => setTimeout(r, 200));
+    assert.deepEqual(await targetPage.evaluate(snapshot), want.expect, `${fixtureName}: page values after filling`);
+    console.log(`PASS ${fixtureName}: every field as expected`);
 
     await panelPage.close();
     await targetPage.close();
