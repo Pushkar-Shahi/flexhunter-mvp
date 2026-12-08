@@ -282,6 +282,17 @@ describe('the CV', () => {
     });
   });
 
+  it('leaves alone a file the person already attached on the page', async () => {
+    site.page.uploads[0].current = 'MyResume.pdf';
+    const original = { name: 'my.pdf', base64: btoa('original') };
+    const { user } = await open({ cv: original });
+    await screen.findByText('On the page now: MyResume.pdf');
+    expect(tick('Attach CV to Resume')).not.toBeChecked();
+    await press(user, 'Use my original');
+    await user.click(button('Fill ticked fields'));
+    expect(sent('fh:attach')).toHaveLength(0);
+  });
+
   it('lists the changes and cannot be used while it claims something new', async () => {
     const askAI = vi.fn(async () => cvReply({ skills: ['Excel', 'Kubernetes'] }));
     const { user } = await open({ askAI });

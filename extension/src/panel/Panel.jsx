@@ -23,7 +23,8 @@ const SKIP_LABEL = {
 };
 const defaultDeps = { askAI: defaultAskAI, renderCv: defaultRenderCv, loadFonts: defaultLoadFonts };
 
-const defaultUploadTicks = (uploads) => Object.fromEntries(uploads.filter((u) => u.isCv).map((u) => [u.id, true]));
+// A file the person already attached on the page is never replaced unless they tick it.
+const defaultUploadTicks = (uploads) => Object.fromEntries(uploads.filter((u) => u.isCv).map((u) => [u.id, !u.current]));
 
 export default function Panel({ tabId, deps = defaultDeps }) {
   const [loaded, setLoaded] = useState(false);
@@ -348,7 +349,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     }
 
     for (const upload of cvUploads) {
-      if (!(ticks[upload.id] ?? true)) continue;
+      if (!ticks[upload.id]) continue;
       if (!cvState.approved || !cvState.file) {
         nextResults[upload.id] = { ok: false, message: 'Approve the CV before it can be attached.' };
         continue;
