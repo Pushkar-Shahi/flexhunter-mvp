@@ -51,6 +51,12 @@ FlexHunter has no server: each request goes from your browser straight to the AI
 - **Grounded facts**: Drafted answers are checked for numbers, names, contact details and chosen options your setup does not give; tailored CVs are checked for numbers, names and skills outside your fact list. Anything unbacked is flagged before you approve it.
 - **No silent tracking**: Confirmed applications are only added to FlexHunter Tracker after you click **Yes, I submitted**, and API keys stay in local browser storage (excluded from backups).
 
+## Privacy and the Chrome Web Store
+
+- Privacy policy: https://pushkar-shahi.github.io/flexhunter-mvp/privacy.html (source: `app/public/privacy.html`)
+- Store listing text, permission reasons and images: `store/LISTING.md` and `store/`
+- Upload file: `npm run package` makes `flexhunter-apply-helper.zip`
+
 ## Verification
 
 - Unit & component tests: `cd extension && npm test`

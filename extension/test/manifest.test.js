@@ -16,4 +16,15 @@ describe('manifest', () => {
     ]);
     expect(m.side_panel).toBeUndefined();
   });
+
+  it('has the icon sizes Chrome and the Web Store ask for', () => {
+    const m = manifest();
+    const sizes = { 16: 'icon-16.png', 32: 'icon-32.png', 48: 'icon-48.png', 128: 'icon-128.png' };
+    for (const [size, file] of Object.entries(sizes)) {
+      expect(m.icons[size]).toBe(file);
+      expect(m.action.default_icon[size]).toBe(file);
+      const png = fs.readFileSync(`public/${file}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([Number(size), Number(size)]);
+    }
+  });
 });
