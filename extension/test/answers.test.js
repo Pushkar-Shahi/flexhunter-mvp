@@ -3,16 +3,17 @@ import { normalizeFacts } from '../src/lib/facts';
 
 const profile = {
   facts: normalizeFacts({
-    name: 'Asha Rao', email: 'asha@mail.example', phone: '+91 98765 43210', city: 'Pune',
+    name: 'Asha Rao', email: 'asha@mail.example', phone: '+91 98765 43210', city: 'Pune', skills: ['Excel', 'Canva'],
     links: [{ label: 'Portfolio', url: 'asha.example/work' }],
     projects: [{ name: 'Blog', link: 'https://blog.example', bullets: ['Reached 500 readers'] }]
   }),
-  extras: { expectedPay: '', startDate: '1 Jan 2027', hoursPerWeek: '15', workPermission: '' }
+  extras: { expectedPay: '', startDate: '1 Jan 2027', hoursPerWeek: '15', workPermission: 'Yes, Indian citizen' }
 };
+const job = { title: 'Content Writer', company: 'Acme', text: 'Write for Globex readers.' };
 const field = (id, kind, extra = {}) => ({ id, label: id, kind, options: [], required: false, current: [], maxLength: null, ...extra });
 const answer = (fieldOrFields, ...values) => {
   const fields = [fieldOrFields].flat();
-  return checkAnswers({ answers: [{ id: fields[0].id, values }] }, fields, profile)[0];
+  return checkAnswers({ answers: [{ id: fields[0].id, values }] }, fields, profile, job)[0];
 };
 const blank = { values: [], status: 'blank', note: NOT_IN_SETUP, tick: false };
 
@@ -47,10 +48,20 @@ describe('checking the reply', () => {
 
   it('accepts only listed choices', () => {
     const radio = field('r', 'radio', { options: ['Yes', 'No'] });
-    expect(answer(radio, 'yes')).toMatchObject({ values: ['Yes'], status: 'ok', tick: true });
     expect(answer(radio, 'Maybe')).toMatchObject(blank);
     expect(answer(radio, 'Yes', 'No').values).toEqual(['Yes']);
-    expect(answer(field('c', 'checks', { options: ['Excel', 'Canva'] }), 'canva', 'Photoshop', 'Excel').values).toEqual(['Canva', 'Excel']);
+    expect(answer(field('c', 'checks', { options: ['Excel', 'Canva'] }), 'canva', 'Photoshop', 'Excel')).toMatchObject({
+      values: ['Canva', 'Excel'], status: 'ok', tick: true
+    });
+  });
+
+  it('ticks a choice only when the setup says it', () => {
+    expect(answer(field('s', 'select', { options: ['Mumbai', 'Pune'] }), 'pune')).toMatchObject({ values: ['Pune'], status: 'ok', tick: true });
+    // A bare yes or no is never backed by the setup, even when some saved text contains "yes".
+    expect(answer(field('r', 'radio', { options: ['Yes', 'No'] }), 'yes')).toMatchObject({
+      values: ['Yes'], status: 'check', tick: false, note: 'check: your setup does not say this'
+    });
+    expect(answer(field('s', 'select', { options: ['Bachelor\'s', 'Master\'s'] }), 'Master\'s')).toMatchObject({ status: 'check', tick: false });
   });
 
   it('unticks a choice that states a number the person never gave', () => {
@@ -71,6 +82,8 @@ describe('checking the reply', () => {
   it('leaves a number or date blank when the setup does not hold it', () => {
     expect(answer(field('n', 'number'), '10000')).toMatchObject(blank);
     expect(answer(field('n', 'number'), '15')).toMatchObject({ status: 'ok', tick: true });
+    // 500 is a fact about a blog, not an answer to whatever this box asks.
+    expect(answer(field('n', 'number'), '500')).toMatchObject({ status: 'check', tick: false });
     expect(answer(field('d', 'date'), '2027-01-01')).toMatchObject({ status: 'ok', tick: true });
     expect(answer(field('d', 'date'), '2027-02-01')).toMatchObject({ status: 'check', tick: false });
     expect(answer(field('d', 'date'), '2031-01-01')).toMatchObject(blank);
@@ -82,6 +95,12 @@ describe('checking the reply', () => {
       status: 'check', tick: false, note: 'check: "900" is not in your setup'
     });
     expect(answer(field('w', 'long'), 'My blog reached 500 readers.')).toMatchObject({ status: 'ok', tick: true, note: '' });
+    expect(answer(field('w', 'long'), 'I led a team at Google.')).toMatchObject({
+      status: 'check', tick: false, note: 'check: "Google" is not in your setup'
+    });
+    // The job's own company and title may be named; other names in the job text may not.
+    expect(answer(field('w', 'long'), "I'd love to join Acme as a Content Writer.")).toMatchObject({ status: 'ok', tick: true });
+    expect(answer(field('w', 'long'), 'I read Globex every week.')).toMatchObject({ status: 'check' });
     const long = answer(field('w', 'long', { maxLength: 5 }), 'Writing');
     expect(long.tick).toBe(false);
     expect(long.note).toBe('too long: 7 of 5');

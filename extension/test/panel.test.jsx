@@ -139,6 +139,8 @@ describe('reading and drafting', () => {
     expect(tick('Fill Expected pay')).not.toBeChecked();
     expect(screen.getByText('blank: not in your setup')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Remote?' })).toHaveValue('Yes');
+    // A bare "Yes" is never backed by the setup, so the person ticks it themselves.
+    expect(tick('Fill Remote?')).not.toBeChecked();
   });
 
   it('fills only the ticked rows, with the person\'s edits', async () => {
@@ -149,6 +151,7 @@ describe('reading and drafting', () => {
     await user.type(textbox('City'), ' West');
     await user.type(textbox('Expected pay'), 'open');
     await user.click(tick('Fill Expected pay'));
+    await user.click(tick('Fill Remote?'));
     await user.click(tick('Attach CV to Resume'));
     await user.click(button('Fill ticked fields'));
     await waitFor(() => expect(sent('fh:fill')).toHaveLength(1));

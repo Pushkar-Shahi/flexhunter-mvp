@@ -246,7 +246,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       const request = buildAnswerRequest({ fields: page.fields, job, profile, instructions: settings.instructions });
       const reply = await deps.askAI(settings.ai, request);
       if (seq !== readSeqRef.current) return;
-      const checked = checkAnswers(reply, page.fields, profile);
+      const checked = checkAnswers(reply, page.fields, profile, job);
       const nextTicks = { ...ticks };
       for (const item of checked) nextTicks[item.id] = item.tick;
       setDrafts(checked);
