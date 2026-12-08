@@ -255,6 +255,14 @@ describe('what is left to the person', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://forms.example/embed' });
   });
 
+  it('offers the framed form even when the page has a search box of its own', async () => {
+    site.page = { ...site.page, fields: [field('f9', 'Search jobs')], uploads: [], skipped: [], frames: ['https://forms.example/embed'] };
+    const { user } = await open();
+    await screen.findByText('The form is inside a frame FlexHunter cannot reach.');
+    await user.click(button('Open the form in its own tab'));
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://forms.example/embed' });
+  });
+
   it('says when there are no fields', async () => {
     site.page = { ...site.page, fields: [], uploads: [], skipped: [] };
     await open();

@@ -431,7 +431,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
         </div>
       </header>
 
-      {noControls && page.frames.length > 0 && (
+      {page.frames.length > 0 && (
         <section>
           <p>The form is inside a frame FlexHunter cannot reach.</p>
           <button type="button" className="primary" onClick={() => chrome.tabs.create({ url: page.frames[0] })}>
