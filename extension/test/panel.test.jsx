@@ -339,6 +339,38 @@ describe('the CV', () => {
     expect(sent('fh:attach')).toHaveLength(0);
   });
 
+  it('keeps CV files out of the browser\'s small session store', async () => {
+    const original = { name: 'my.pdf', base64: btoa('original-bytes') };
+    const { user } = await open({ cv: original });
+    await fit(user);
+    await approve(user);
+    const session = async () => JSON.stringify(await chrome.storage.session.get(null));
+    await waitFor(async () => expect(await session()).toContain('"mode":"tailored"'));
+    expect(await session()).not.toContain(btoa('%PDF'));
+    await user.click(button('Use my original'));
+    await waitFor(async () => expect(await session()).toContain('"mode":"original"'));
+    expect(await session()).not.toContain(original.base64);
+  });
+
+  it('still attaches the original, and asks to approve a fitted CV again, after the panel is reopened', async () => {
+    const original = { name: 'my.pdf', base64: btoa('original-bytes') };
+    const { user, deps, view } = await open({ cv: original });
+    await press(user, 'Use my original');
+    await screen.findByText('your original CV');
+    view.unmount();
+    const second = render(<Panel tabId={7} deps={deps} />);
+    await screen.findByText('your original CV');
+    await user.click(button('Fill ticked fields'));
+    await waitFor(() => expect(sent('fh:attach')).toHaveLength(1));
+    expect(sent('fh:attach')[0].file).toEqual(original);
+
+    await fit(user);
+    await approve(user);
+    second.unmount();
+    render(<Panel tabId={7} deps={deps} />);
+    await screen.findByText('tailored CV, not yet approved');
+  });
+
   it('can be the original instead', async () => {
     const original = { name: 'my.pdf', base64: btoa('original') };
     const { user, deps } = await open({ cv: original });

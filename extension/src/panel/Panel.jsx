@@ -56,6 +56,8 @@ export default function Panel({ tabId, deps = defaultDeps }) {
 
   const persistSession = (next) => {
     if (!next.pageKey) return;
+    // A CV file is too big for the browser's 10 MB session store, which every tab shares: keep it in memory.
+    const { file, ...cv } = next.cvState;
     saveDraftSession(tabId, {
       pageKey: next.pageKey,
       url: next.url,
@@ -63,7 +65,9 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       job: next.job,
       drafts: next.drafts,
       ticks: next.ticks,
-      cv: next.cvState
+      cv
+    }).catch(() => {
+      // Only reopening the panel needs these; the drafts on screen are unaffected.
     });
   };
 
@@ -99,7 +103,13 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     }
   }
 
-  async function syncTab(nextRecord, savedSession = null) {
+  // The original comes back from setup; a fitted CV has to be approved again, which makes its PDF anew.
+  const restoredCv = (saved, original) => {
+    if (saved?.mode === 'original') return original ? { ...saved, approved: true, file: original } : EMPTY_CV;
+    return saved?.mode === 'tailored' ? { ...saved, approved: false, file: null } : EMPTY_CV;
+  };
+
+  async function syncTab(nextRecord, savedSession = null, original = null) {
     setRecord(nextRecord);
     if (!nextRecord || nextRecord.state !== 'ready') return;
     const knownKey = pageKeyRef.current ?? savedSession?.pageKey ?? null;
@@ -114,7 +124,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
             setJob(savedSession.job);
             setDrafts(savedSession.drafts ?? null);
             setTicks(savedSession.ticks ?? defaultUploadTicks(savedSession.page.uploads));
-            setCvState(savedSession.cv ?? EMPTY_CV);
+            setCvState(restoredCv(savedSession.cv, original));
           }
           setChanged(false);
           return;
@@ -132,7 +142,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       const [all, { record: rec, saved }] = await Promise.all([loadAll(), loadTabState(tabId)]);
       if (!active) return;
       setStore(all);
-      await syncTab(rec, saved);
+      await syncTab(rec, saved, all.cv);
       if (active) setLoaded(true);
     })();
 
