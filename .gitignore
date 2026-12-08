@@ -5,3 +5,4 @@ app/dist
 extension/dist
 app/public/jobs.json
 .superpowers/
+extension/*.zip

@@ -7,7 +7,8 @@
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "package": "npm run build && rm -f flexhunter-apply-helper.zip && cd dist && zip -qr ../flexhunter-apply-helper.zip . -x '.*'"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

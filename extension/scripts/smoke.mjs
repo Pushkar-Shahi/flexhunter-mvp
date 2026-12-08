@@ -15,6 +15,10 @@ const CHROME_PATH = process.env.CHROME_PATH || '/Applications/Google Chrome.app/
 const useOllama = process.argv.includes('--ollama');
 const pagesIdx = process.argv.indexOf('--pages');
 const pagesDir = pagesIdx !== -1 ? process.argv[pagesIdx + 1] : null;
+// --shots <folder>: also save Web Store screenshots (1280x800) and the promo tile (440x280).
+const shotsIdx = process.argv.indexOf('--shots');
+const shotsDir = shotsIdx !== -1 ? path.resolve(process.argv[shotsIdx + 1]) : null;
+if (shotsDir) fs.mkdirSync(shotsDir, { recursive: true });
 
 function startFixtureServer() {
   let submits = 0;
@@ -150,6 +154,25 @@ function snapshot() {
   return out;
 }
 
+// Puts the page and the panel side by side, as Chrome shows them.
+async function shoot(browser, file, page, panel) {
+  if (!shotsDir) return;
+  const [a, b] = [await page.screenshot({ encoding: 'base64' }), await panel.screenshot({ encoding: 'base64' })];
+  await render(browser, file, 1280, 800,
+    `<body style="margin:0;display:flex;gap:1px;background:#94a3b8"><img src="data:image/png;base64,${a}"><img src="data:image/png;base64,${b}"></body>`);
+}
+
+async function render(browser, file, width, height, html) {
+  const tab = await browser.newPage();
+  await tab.setViewport({ width, height });
+  await tab.setContent(html, { waitUntil: 'load' });
+  await tab.screenshot({ path: path.join(shotsDir, file), type: 'jpeg', quality: 92 });
+  await tab.close();
+}
+
+const scrollTo = (panel, text) =>
+  panel.evaluate((t) => [...document.querySelectorAll('button, p, h2')].find((el) => el.textContent.includes(t))?.scrollIntoView({ block: 'center' }), text);
+
 const fixtures = await startFixtureServer();
 const ai = await startMockAiServer();
 const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fh-smoke-'));
@@ -207,6 +230,7 @@ try {
 
   for (const [fixtureName, want] of Object.entries(CASES)) {
     const targetPage = await browser.newPage();
+    if (shotsDir) await targetPage.setViewport({ width: 860, height: 800 });
     await targetPage.goto(`http://127.0.0.1:${fixtures.port}/${fixtureName}`, { waitUntil: 'networkidle0' });
 
     // Trigger real toolbar icon click (grants activeTab, runs background.js -> injects page.js + sets tab session)
@@ -222,6 +246,7 @@ try {
     await new Promise((r) => setTimeout(r, 400));
 
     const panelPage = await browser.newPage();
+    if (shotsDir) await panelPage.setViewport({ width: 419, height: 800 });
     panelPage.on('pageerror', (e) => errors.push(`panel(${fixtureName}) pageerror: ${e.message}`));
     panelPage.on('console', (m) => { if (m.type() === 'error') errors.push(`panel(${fixtureName}) console: ${m.text()}`); });
     await panelPage.goto(`chrome-extension://${extId}/panel.html?tab=${tabId}`, { waitUntil: 'networkidle0' });
@@ -232,12 +257,18 @@ try {
       btn?.click();
     });
     await panelPage.waitForFunction(() => document.body.innerText.includes('Fill ticked fields'), { timeout: 10000 });
+    const showcase = fixtureName === 'hosted-board.html';
+    if (showcase) await shoot(browser, '1-draft-answers.jpg', targetPage, panelPage);
 
     // The CV step shows on every page, so a CV can be downloaded where it cannot be attached.
     await panelPage.evaluate(() => {
       [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Fit my CV'))?.click();
     });
     await panelPage.waitForFunction(() => document.body.innerText.includes('Use this CV'), { timeout: 10000 });
+    if (showcase) {
+      await scrollTo(panelPage, 'Use this CV');
+      await shoot(browser, '2-fit-cv.jpg', targetPage, panelPage);
+    }
     await panelPage.evaluate(() => {
       [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Use this CV'))?.click();
     });
@@ -257,10 +288,31 @@ try {
     // Let a page that re-renders from its own state settle first.
     await new Promise((r) => setTimeout(r, 200));
     assert.deepEqual(await targetPage.evaluate(snapshot), want.expect, `${fixtureName}: page values after filling`);
+    if (showcase) {
+      await scrollTo(panelPage, 'Did you submit it?');
+      await shoot(browser, '3-filled.jpg', targetPage, panelPage);
+    }
     console.log(`PASS ${fixtureName}: every field as expected`);
 
     await panelPage.close();
     await targetPage.close();
+  }
+
+  if (shotsDir) {
+    await setupPage.setViewport({ width: 1280, height: 800 });
+    // Show the default choice rather than the test's stand-in AI.
+    await setupPage.evaluate(async () => {
+      const { 'flexhunter.settings': settings } = await chrome.storage.local.get('flexhunter.settings');
+      await chrome.storage.local.set({ 'flexhunter.settings': { ...settings, ai: { kind: 'claude', model: 'claude-opus-5-5', baseUrl: '', key: '' } } });
+    });
+    await setupPage.reload({ waitUntil: 'networkidle0' });
+    await setupPage.screenshot({ path: path.join(shotsDir, '4-setup.jpg'), type: 'jpeg', quality: 92 });
+    const icon = fs.readFileSync(path.join(extDir, 'public', 'icon-128.png')).toString('base64');
+    await render(browser, 'promo-440x280.jpg', 440, 280, `<body style="margin:0;height:280px;display:flex;align-items:center;gap:20px;padding:0 28px;box-sizing:border-box;background:#2563eb;color:#fff;font-family:system-ui,sans-serif">
+      <img src="data:image/png;base64,${icon}" width="104" height="104" style="background:#fff;border-radius:24px;padding:4px">
+      <div><div style="font-size:30px;font-weight:700;line-height:1.1">FlexHunter<br>Apply Helper</div>
+      <div style="font-size:16px;margin-top:10px;opacity:.95">Fill job forms from your own details. You check and submit.</div></div></body>`);
+    console.log('Store images saved to', shotsDir);
   }
 
   assert.equal(fixtures.getSubmits(), 0, 'Extension must NEVER submit a form');
