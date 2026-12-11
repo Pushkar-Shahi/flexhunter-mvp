@@ -1,0 +1,7 @@
+/*
+!/app
+!/data
+!/vercel.json
+app/node_modules
+app/dist
+app/.env*
