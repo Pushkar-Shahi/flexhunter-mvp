@@ -42,6 +42,18 @@ const hoursText = ({ hoursFrom, hoursTo }) => {
   return hoursFrom === hoursTo ? `${hoursFrom} hrs a week` : `${hoursFrom}–${hoursTo} hrs a week`;
 };
 
+// Sites that don't offer a job feed: open their own search for the same words.
+const searchSites = (query) => {
+  const words = encodeURIComponent(query);
+  const slug = encodeURIComponent(query.toLowerCase().replace(/\s+/g, '-'));
+  return [
+    ['Internshala', `https://internshala.com/internships/${query ? `keywords-${slug}/` : ''}`],
+    ['LinkedIn', `https://www.linkedin.com/jobs/search/?keywords=${words}%20intern&location=India`],
+    ['Indeed', `https://in.indeed.com/jobs?q=${words}%20intern`],
+    ['Wellfound', 'https://wellfound.com/jobs']
+  ];
+};
+
 // Picks carry no posted date; they count as newest.
 const recency = (job) => (job.postedAt ? Date.parse(job.postedAt) : Number.MAX_SAFE_INTEGER);
 
@@ -116,6 +128,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
           <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 dark:text-blue-400 underline">
             Jobs from Himalayas
           </a>
+          {' and company career pages'}
         </p>
       )}
     </header>
@@ -149,6 +162,16 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
         <button type="button" aria-pressed={filters.checked} onClick={() => toggle('checked')} className={chipClass(filters.checked)}>Checked by us</button>
         <span className="ml-auto text-xs font-semibold text-slate-600 dark:text-slate-400">{matches.length} roles · best fit first</span>
       </div>
+
+      <nav aria-label="Search other job sites" className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Search more on</span>
+        {searchSites(searchQuery.trim()).map(([site, url]) => (
+          <a key={site} href={url} target="_blank" rel="noopener noreferrer" className={`${chipClass(false)} inline-flex items-center gap-1.5`}>
+            {site}
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+          </a>
+        ))}
+      </nav>
 
       {!selected ? (
         <Message>
