@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import BottomNav from './components/BottomNav';
@@ -22,6 +22,8 @@ import { CheckCircle2 } from 'lucide-react';
 // A portfolio link the old demo filled in by itself; never treat it as the student's.
 const OLD_DEMO_PORTFOLIO = 'https://behance.net/tanmay-portfolio';
 const ownPortfolio = (link) => (typeof link === 'string' && link !== OLD_DEMO_PORTFOLIO ? link : '');
+// Set after sign out or account delete so other open tabs drop the student's data too.
+const CLEARED_KEY = 'flexhunter_cleared';
 
 export default function App({ cloud = realCloud }) {
   // Navigation: 'settings' | 'feed' | 'tracker' | 'saved'
@@ -68,8 +70,6 @@ export default function App({ cloud = realCloud }) {
   const [portfolio, setPortfolio] = useState(() => ownPortfolio(localStorage.getItem('flexhunter_portfolio_link')));
   // Bumped on reset or import so screens that keep their own copy of saved data reload it.
   const [dataVersion, setDataVersion] = useState(0);
-  // Bumped when account data arrives. Only the feed keeps a copy; settings must not remount mid-typing.
-  const [pullVersion, setPullVersion] = useState(0);
 
   // Modals State
   const [draftEmailApp, setDraftEmailApp] = useState(null);
@@ -142,7 +142,6 @@ export default function App({ cloud = realCloud }) {
       setStipendRequired(data.stipendRequired);
       setName(data.name);
       setPortfolio(ownPortfolio(data.portfolio));
-      setPullVersion((v) => v + 1);
     }
   });
 
@@ -243,22 +242,43 @@ export default function App({ cloud = realCloud }) {
     setDraftEmailApp(null);
     setDemoKept(false);
     setDataVersion((v) => v + 1);
+    sync.clearStatus();
   };
+
+  // Tells other open tabs to clear too. Only after a signed-in clear: they may hold the same student's data.
+  const clearOtherTabs = () => localStorage.setItem(CLEARED_KEY, String(Date.now()));
+
+  // Another tab signed out or deleted: stop syncing here, then clear without re-sending the signal.
+  const onClearedElsewhere = useRef(null);
+  onClearedElsewhere.current = async () => {
+    await sync.signOut();
+    clearBrowserData();
+  };
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === CLEARED_KEY && event.newValue) onClearedElsewhere.current();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Clear this browser, and the account copy too when signed in
   const handleResetData = async () => {
-    if (sync.user) {
-      if (!window.confirm('Delete your FlexHunter data from your account and this browser?')) return;
+    const signedIn = Boolean(sync.user);
+    const question = signedIn
+      ? 'Delete your FlexHunter data from your account and this browser?'
+      : 'Delete your FlexHunter data from this browser?';
+    if (!window.confirm(question)) return;
+    if (signedIn) {
       try {
         await sync.removeAccountData();
       } catch (error) {
         showToast("Couldn't delete your account data. Nothing was removed.");
         return;
       }
-    } else if (!window.confirm('Delete your FlexHunter data from this browser?')) {
-      return;
     }
     clearBrowserData();
+    if (signedIn) clearOtherTabs();
     showToast('Your data was cleared.');
   };
 
@@ -268,6 +288,7 @@ export default function App({ cloud = realCloud }) {
     if (!window.confirm(`Sign out and remove FlexHunter data from this browser?${warning}`)) return;
     await sync.signOut();
     clearBrowserData();
+    clearOtherTabs();
   };
 
   const getBreadcrumb = () => {
@@ -366,7 +387,7 @@ export default function App({ cloud = realCloud }) {
           {/* Screen 2: Job feed */}
           {activeView === 'feed' && (
             <FeedView
-              key={`${dataVersion}-${pullVersion}`}
+              key={dataVersion}
               feed={feed}
               prefs={{ maxHours, remoteOnly, stipendRequired, schedule }}
               previousVisit={previousVisit}

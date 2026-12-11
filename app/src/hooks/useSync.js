@@ -203,7 +203,10 @@ export function useSync({ cloud, state, apply }) {
     });
   }, [cloud, leave, stopSyncing]);
 
+  // For when this browser's data is cleared while signed out (e.g. after 'blocked').
+  const clearStatus = useCallback(() => setStatus('idle'), []);
+
   const meta = readMeta();
   const unsynced = Boolean(user) && meta?.synced !== current;
-  return { user, status, unsynced, signIn, signOut, removeAccountData };
+  return { user, status, unsynced, signIn, signOut, removeAccountData, clearStatus };
 }

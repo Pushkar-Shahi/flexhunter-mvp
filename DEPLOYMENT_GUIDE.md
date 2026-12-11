@@ -45,9 +45,10 @@ Follow the prompt (default settings), and your live link is instantly live.
 Without these steps the app works as before, with no account card. To turn it on:
 1. Create a free project at [supabase.com](https://supabase.com). Note its **Project URL** and **anon (public) key** under Project Settings > API. Never use the service key.
 2. Open the **SQL Editor** and run `supabase/schema.sql`. It creates the `student_data` table with row-level security, so each student can read, write and delete only their own row.
-3. Create an OAuth client (type: Web application) in [Google Cloud Console](https://console.cloud.google.com/apis/credentials). Add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI. In Supabase, go to Authentication > Providers > Google, enable it and paste the client ID and secret.
-4. In Supabase, go to Authentication > URL Configuration. Set the Site URL to the live app (`https://pushkar-shahi.github.io/flexhunter-mvp/`) and add both the live URL and `http://localhost:5173` to the Redirect URLs.
-5. On GitHub, open Settings > Secrets and variables > Actions > **Variables** and add `VITE_SUPABASE_URL` (the Project URL) and `VITE_SUPABASE_ANON_KEY` (the anon key). The next deploy builds them in. For local development, put the same two names in `app/.env.local`.
+3. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), set up the **OAuth consent screen** first: choose External, enter the app name, support email and developer contact, and keep the default scopes (email, profile, openid). Then **publish the app** (Publishing status > Publish app, to "In production"). While it stays in Testing, only the test users you list can sign in.
+4. Create an OAuth client (type: Web application) there. Add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorized redirect URI. In Supabase, go to Authentication > Providers > Google, enable it and paste the client ID and secret.
+5. In Supabase, go to Authentication > URL Configuration. Set the Site URL to the live app (`https://pushkar-shahi.github.io/flexhunter-mvp/`) and add both the live URL and `http://localhost:5173/` to the Redirect URLs.
+6. On GitHub, open Settings > Secrets and variables > Actions > **Variables** and add `VITE_SUPABASE_URL` (the Project URL) and `VITE_SUPABASE_ANON_KEY` (the anon key). The next deploy builds them in. For local development, put the same two names in `app/.env.local`.
 
 ---
 

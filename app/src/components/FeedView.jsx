@@ -56,6 +56,12 @@ function Message({ children }) {
 export default function FeedView({ feed, prefs, previousVisit, applications, onToggleSave, onApplied, searchQuery }) {
   const { maxHours, remoteOnly, stipendRequired, schedule } = prefs;
   const [filters, setFilters] = useState(() => ({ hours: false, paid: stipendRequired, checked: false }));
+  // Account data can change the preference while the feed is open; follow it, keep the other filters.
+  const [paidPref, setPaidPref] = useState(stipendRequired);
+  if (paidPref !== stipendRequired) {
+    setPaidPref(stipendRequired);
+    setFilters((current) => ({ ...current, paid: stipendRequired }));
+  }
   const [selectedId, setSelectedId] = useState(null);
   const [askedAbout, setAskedAbout] = useState(null);
   const [shown, setShown] = useState(PAGE);
