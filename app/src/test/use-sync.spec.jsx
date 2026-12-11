@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { useSync } from '../hooks/useSync';
 import { stable } from '../lib/sync';
@@ -17,10 +18,11 @@ const deferred = () => {
 };
 
 const makeCloud = (row = null) => {
-  let emit = () => {};
+  const listeners = new Set();
+  const emit = (u) => listeners.forEach((cb) => cb(u));
   const cloud = {
     row,
-    onUser: vi.fn((cb) => { emit = cb; return () => {}; }),
+    onUser: vi.fn((cb) => { listeners.add(cb); return () => listeners.delete(cb); }),
     signIn: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
     load: vi.fn(async () => cloud.row),
@@ -248,4 +250,115 @@ it('finishes removing account data when the revoke request fails', async () => {
   expect(cloud.save).toHaveBeenCalledTimes(1);
   expect(meta()).toBeNull();
   expect(result.current.user).toBeNull();
+});
+
+// A browser tab: its own React state, sharing localStorage and the account row with other tabs.
+const tab = (cloud, initial) => {
+  const apply = vi.fn();
+  const { result } = renderHook(() => {
+    const [state, setState] = useState(initial);
+    const sync = useSync({ cloud, state, apply: (data) => { apply(data); setState(data); } });
+    return { sync, setState };
+  });
+  return { apply, result, edit: (state) => act(() => result.current.setState(state)) };
+};
+const focus = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+const otherTabWroteMeta = () => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key: META })); });
+
+it('a tab that missed an edit pulls it instead of saving its old copy', async () => {
+  linked(base, old);
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const a = tab(cloud, base);
+  const b = tab(cloud, base);
+  await cloud.emit(user);
+  await settle();
+  const edited = { ...base, name: 'new' };
+  a.edit(edited);
+  await settle(2000);
+  await focus();
+  await settle(2000);
+  expect(b.apply).toHaveBeenLastCalledWith(edited);
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(edited));
+  expect(cloud.row.data).toEqual(edited);
+});
+
+it('a tab that missed an edit waits while that edit uploads, then takes it', async () => {
+  linked(base, old);
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const a = tab(cloud, base);
+  const b = tab(cloud, base);
+  await cloud.emit(user);
+  await settle();
+  const first = { ...base, name: 'first' };
+  const second = { ...base, name: 'second' };
+  a.edit(first);
+  await settle(2000);
+  a.edit(second);
+  await focus();
+  await settle();
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).not.toEqual(base));
+  expect(cloud.row.data).toEqual(second);
+  await otherTabWroteMeta();
+  await settle();
+  expect(b.apply).toHaveBeenLastCalledWith(second);
+  expect(b.result.current.sync.unsynced).toBe(false);
+});
+
+it('keeps the merged account data when two tabs sign in at once', async () => {
+  const cloud = makeCloud({ data: { ...base, applications: [{ id: 'x' }] }, updated_at: old });
+  const local = { ...base, applications: [{ id: 'y' }] };
+  const a = tab(cloud, local);
+  const b = tab(cloud, local);
+  await cloud.emit(user);
+  await settle(2000);
+  const merged = { ...base, applications: [{ id: 'y' }, { id: 'x' }] };
+  expect(cloud.row.data).toEqual(merged);
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(merged));
+  await otherTabWroteMeta();
+  await settle();
+  expect(a.result.current.sync.unsynced).toBe(false);
+  expect(b.result.current.sync.unsynced).toBe(false);
+  expect([a.apply.mock.lastCall, b.apply.mock.lastCall]).toEqual([[merged], [merged]]);
+});
+
+it('keeps the first upload when a tab with older data signs in at the same time', async () => {
+  const cloud = makeCloud();
+  const fresh = { ...base, name: 'fresh' };
+  tab(cloud, fresh);
+  const b = tab(cloud, base);
+  await cloud.emit(user);
+  await settle(2000);
+  expect(cloud.row.data).toEqual(fresh);
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(fresh));
+  await otherTabWroteMeta();
+  await settle();
+  expect(b.apply).toHaveBeenLastCalledWith(fresh);
+});
+
+it('uploads an edit made before the page was reloaded', async () => {
+  const edited = { ...base, name: 'edited' };
+  localStorage.setItem(META, JSON.stringify({ userId: 'u1', synced: stable(base), seen: stable(edited), changedAt: recent }));
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const { apply } = setup(cloud, edited);
+  await cloud.emit(user);
+  await settle();
+  expect(cloud.save).toHaveBeenCalledWith('u1', edited, recent);
+  expect(apply).not.toHaveBeenCalled();
+});
+
+it('uploads an edit made while offline once back online', async () => {
+  linked(base, old);
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const { rerender } = setup(cloud);
+  await cloud.emit(user);
+  await settle();
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  const edited = { ...base, name: 'offline' };
+  rerender({ state: edited });
+  await settle(2000);
+  expect(cloud.save).not.toHaveBeenCalled();
+  online.mockRestore();
+  await act(async () => { window.dispatchEvent(new Event('online')); });
+  await settle();
+  expect(cloud.save).toHaveBeenCalledWith('u1', edited, expect.any(String));
 });

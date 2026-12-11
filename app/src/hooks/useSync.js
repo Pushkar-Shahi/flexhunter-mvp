@@ -31,6 +31,9 @@ export function useSync({ cloud, state, apply }) {
   // Bumped by sign out and delete: syncs queued before then must not write.
   const epoch = useRef(0);
   const syncRef = useRef(null);
+  // The data this tab last saw. Tabs share the sync record but not React state,
+  // so only a change from this tab's own copy counts as an edit made here.
+  const noted = useRef(current);
 
   const schedule = useCallback(() => {
     clearTimeout(timer.current);
@@ -48,11 +51,12 @@ export function useSync({ cloud, state, apply }) {
     setUser(next);
   }, []);
 
-  // Records a local edit. Returns false when the data is what was last seen (e.g. just applied).
+  // Records an edit made in this tab. Returns false when its data has not changed (e.g. just applied).
   const noteChange = useCallback(() => {
     const seen = stable(studentData(stateRef.current));
+    if (seen === noted.current) return false;
+    noted.current = seen;
     const meta = readMeta();
-    if (meta && meta.seen === seen) return false;
     if (meta) writeMeta({ ...meta, seen, changedAt: now() });
     return true;
   }, [writeMeta]);
@@ -102,8 +106,14 @@ export function useSync({ cloud, state, apply }) {
           await leave();
           return;
         }
+        if (action === 'wait') {
+          // Another tab's newer data is not uploaded yet; its upload wakes this tab (see onStorage).
+          setStatus('idle');
+          return;
+        }
         if (action === 'pull') {
           const remote = stable(row.data);
+          noted.current = remote;
           writeMeta({ userId, synced: remote, seen: remote, changedAt: row.updated_at });
           applyRef.current(row.data);
           // Return before noteChange: state still holds the pre-apply data until the next render.
@@ -114,6 +124,7 @@ export function useSync({ cloud, state, apply }) {
           const merged = studentData(mergeFirstSignIn(data, row.data));
           const mergedKey = stable(merged);
           const changedAt = now();
+          noted.current = mergedKey;
           writeMeta({ userId, synced: stable(row.data), seen: mergedKey, changedAt });
           applyRef.current(merged);
           if (mergedKey !== stable(row.data)) {
@@ -126,6 +137,8 @@ export function useSync({ cloud, state, apply }) {
         }
         if (action === 'push') {
           const updatedAt = meta?.changedAt ?? now();
+          // Tells other tabs signing in now that this data is on its way up.
+          if (!meta) writeMeta({ userId, synced: null, seen: local, changedAt: updatedAt });
           await cloud.save(userId, data, updatedAt);
           if (!live()) return;
           const latest = readMeta();
@@ -173,6 +186,13 @@ export function useSync({ cloud, state, apply }) {
     const onOnline = () => {
       if (userRef.current) requestSync();
     };
+    // Another tab finished uploading data this tab does not have yet.
+    const onStorage = (event) => {
+      if (event.key !== META_KEY || !userRef.current) return;
+      const meta = readMeta();
+      if (meta && meta.synced === meta.seen && meta.seen !== noted.current) requestSync();
+    };
+    window.addEventListener('storage', onStorage);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onOnline);
     return () => {
@@ -181,6 +201,7 @@ export function useSync({ cloud, state, apply }) {
       epoch.current += 1;
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('storage', onStorage);
     };
   }, [cloud, requestSync, setSignedIn]);
 
@@ -207,6 +228,7 @@ export function useSync({ cloud, state, apply }) {
   const clearStatus = useCallback(() => setStatus('idle'), []);
 
   const meta = readMeta();
-  const unsynced = Boolean(user) && meta?.synced !== current;
+  // Browser-wide: an edit from any tab that is not in the account yet.
+  const unsynced = Boolean(user) && (!meta || meta.synced !== meta.seen);
   return { user, status, unsynced, signIn, signOut, removeAccountData, clearStatus };
 }

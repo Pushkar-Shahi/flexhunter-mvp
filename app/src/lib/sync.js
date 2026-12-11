@@ -21,11 +21,17 @@ export const mergeFirstSignIn = (local, remote) => ({
   applications: [...new Map([...local.applications, ...remote.applications].map((entry) => [entry.id, entry])).values()]
 });
 
+// meta is shared by this browser's tabs; meta.seen is the latest data any of them holds.
 export const decide = ({ meta, userId, data, row }) => {
   if (meta && meta.userId !== userId) return 'blocked';
-  if (!meta) return row ? 'merge' : 'push';
-  if (!row) return meta.synced ? 'unlink' : 'push';
   const local = stable(data);
+  // Another tab holds newer data: take it once it is in the account, never upload over it.
+  if (meta && local !== meta.seen) {
+    if (!row) return meta.synced ? 'unlink' : 'wait';
+    return stable(row.data) === meta.seen ? 'pull' : 'wait';
+  }
+  if (!meta?.synced) return row ? 'merge' : 'push';
+  if (!row) return 'unlink';
   if (local === stable(row.data)) return 'none';
   return local !== meta.synced && Date.parse(meta.changedAt) > Date.parse(row.updated_at) ? 'push' : 'pull';
 };

@@ -2,6 +2,8 @@ import { decide, mergeFirstSignIn, stable, studentData } from '../lib/sync';
 
 const base = { applications: [], schedule: {}, maxHours: 15, stipendRequired: false, name: 'A', portfolio: '' };
 const linked = (data, changedAt) => ({ userId: 'u1', synced: stable(data), seen: stable(data), changedAt });
+// This tab edited `data` after syncing `from`.
+const edited = (from, data, changedAt) => ({ ...linked(from, old), seen: stable(data), changedAt });
 const row = (data, updated_at) => ({ data, updated_at });
 const old = '2026-12-01T00:00:00Z', recent = '2026-12-10T00:00:00Z';
 
@@ -37,8 +39,13 @@ it('first sign-in keeps both lists, account wins', () => {
 it.each([
   ['first sign-in, empty account', { meta: null, data: base, row: null }, 'push'],
   ['first sign-in, account has data', { meta: null, data: base, row: row(base, old) }, 'merge'],
-  ['newer local change', { meta: linked(base, recent), data: { ...base, name: 'B' }, row: row(base, old) }, 'push'],
-  ['older local change', { meta: linked(base, old), data: { ...base, name: 'B' }, row: row({ ...base, name: 'C' }, recent) }, 'pull'],
+  ['newer local change', { meta: edited(base, { ...base, name: 'B' }, recent), data: { ...base, name: 'B' }, row: row(base, old) }, 'push'],
+  ['older local change', { meta: edited(base, { ...base, name: 'B' }, old), data: { ...base, name: 'B' }, row: row({ ...base, name: 'C' }, recent) }, 'pull'],
+  ['other tab edited, uploaded', { meta: edited(base, { ...base, name: 'B' }, recent), data: base, row: row({ ...base, name: 'B' }, recent) }, 'pull'],
+  ['other tab edited, not uploaded', { meta: edited(base, { ...base, name: 'B' }, recent), data: base, row: row(base, old) }, 'wait'],
+  ['other tab signing in', { meta: { ...edited(base, base, recent), synced: null }, data: { ...base, name: 'B' }, row: null }, 'wait'],
+  ['first upload failed', { meta: { ...edited(base, base, recent), synced: null }, data: base, row: null }, 'push'],
+  ['first merge upload failed', { meta: { ...edited(base, base, recent), synced: null }, data: base, row: row({ ...base, name: 'C' }, old) }, 'merge'],
   ['remote changed only', { meta: linked(base, old), data: base, row: row({ ...base, name: 'C' }, recent) }, 'pull'],
   ['same data', { meta: linked(base, old), data: base, row: row(base, recent) }, 'none'],
   ['deleted elsewhere', { meta: linked(base, old), data: base, row: null }, 'unlink'],
