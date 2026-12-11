@@ -25,6 +25,13 @@ describe('filling ticked fields', () => {
     expect(elementsOf(page, 'Why do you want this role?')[0].value).toBe('I write for our blog.');
   });
 
+  it('ticks a lone box however its yes is written', () => {
+    document.body.innerHTML = '<form><label><input type="checkbox" name="weekends"> I can work weekends</label></form>';
+    const page = readPage(document);
+    expect(write(page, 'I can work weekends', 'Yes')).toEqual([{ id: idOf(page, 'I can work weekends'), ok: true }]);
+    expect(elementsOf(page, 'I can work weekends')[0].checked).toBe(true);
+  });
+
   it('picks choices, ticks boxes and writes rich text boxes', () => {
     const page = read('cards-board');
     write(page, 'How did you hear about us?', 'A friend');

@@ -101,7 +101,8 @@ describe('before a page can be read', () => {
 
   it.each(['LinkedIn', 'Internshala'])('stays off %s', async (name) => {
     await open({ state: 'blocked', record: { site: name } });
-    await screen.findByText(`FlexHunter does not run on ${name} — its terms restrict automated form-filling tools.`);
+    await screen.findByText(`FlexHunter does not run on ${name}.`);
+    expect(screen.queryByText(/terms restrict|Indeed|Wellfound/)).toBeNull();
     expect(chrome.tabs.sendMessage).not.toHaveBeenCalled();
   });
 
@@ -139,6 +140,8 @@ describe('reading and drafting', () => {
     expect(tick('Fill Expected pay')).not.toBeChecked();
     expect(screen.getByText('blank: not in your setup')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Remote?' })).toHaveValue('Yes');
+    // A bare "Yes" is never backed by the setup, so the person ticks it themselves.
+    expect(tick('Fill Remote?')).not.toBeChecked();
   });
 
   it('fills only the ticked rows, with the person\'s edits', async () => {
@@ -149,6 +152,7 @@ describe('reading and drafting', () => {
     await user.type(textbox('City'), ' West');
     await user.type(textbox('Expected pay'), 'open');
     await user.click(tick('Fill Expected pay'));
+    await user.click(tick('Fill Remote?'));
     await user.click(tick('Attach CV to Resume'));
     await user.click(button('Fill ticked fields'));
     await waitFor(() => expect(sent('fh:fill')).toHaveLength(1));
@@ -252,6 +256,14 @@ describe('what is left to the person', () => {
     expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://forms.example/embed' });
   });
 
+  it('offers the framed form even when the page has a search box of its own', async () => {
+    site.page = { ...site.page, fields: [field('f9', 'Search jobs')], uploads: [], skipped: [], frames: ['https://forms.example/embed'] };
+    const { user } = await open();
+    await screen.findByText('The form is inside a frame FlexHunter cannot reach.');
+    await user.click(button('Open the form in its own tab'));
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://forms.example/embed' });
+  });
+
   it('says when there are no fields', async () => {
     site.page = { ...site.page, fields: [], uploads: [], skipped: [] };
     await open();
@@ -277,6 +289,17 @@ describe('the CV', () => {
     expect(sent('fh:attach')[0]).toEqual({
       type: 'fh:attach', pageKey: 'k1', id: 'u1', file: { name: 'Asha Rao - CV - Acme.pdf', base64: btoa('%PDF') }
     });
+  });
+
+  it('leaves alone a file the person already attached on the page', async () => {
+    site.page.uploads[0].current = 'MyResume.pdf';
+    const original = { name: 'my.pdf', base64: btoa('original') };
+    const { user } = await open({ cv: original });
+    await screen.findByText('On the page now: MyResume.pdf');
+    expect(tick('Attach CV to Resume')).not.toBeChecked();
+    await press(user, 'Use my original');
+    await user.click(button('Fill ticked fields'));
+    expect(sent('fh:attach')).toHaveLength(0);
   });
 
   it('lists the changes and cannot be used while it claims something new', async () => {
@@ -337,6 +360,38 @@ describe('the CV', () => {
     expect(screen.getByText('tailored CV, not yet approved')).toBeInTheDocument();
     await user.click(button('Fill ticked fields'));
     expect(sent('fh:attach')).toHaveLength(0);
+  });
+
+  it('keeps CV files out of the browser\'s small session store', async () => {
+    const original = { name: 'my.pdf', base64: btoa('original-bytes') };
+    const { user } = await open({ cv: original });
+    await fit(user);
+    await approve(user);
+    const session = async () => JSON.stringify(await chrome.storage.session.get(null));
+    await waitFor(async () => expect(await session()).toContain('"mode":"tailored"'));
+    expect(await session()).not.toContain(btoa('%PDF'));
+    await user.click(button('Use my original'));
+    await waitFor(async () => expect(await session()).toContain('"mode":"original"'));
+    expect(await session()).not.toContain(original.base64);
+  });
+
+  it('still attaches the original, and asks to approve a fitted CV again, after the panel is reopened', async () => {
+    const original = { name: 'my.pdf', base64: btoa('original-bytes') };
+    const { user, deps, view } = await open({ cv: original });
+    await press(user, 'Use my original');
+    await screen.findByText('your original CV');
+    view.unmount();
+    const second = render(<Panel tabId={7} deps={deps} />);
+    await screen.findByText('your original CV');
+    await user.click(button('Fill ticked fields'));
+    await waitFor(() => expect(sent('fh:attach')).toHaveLength(1));
+    expect(sent('fh:attach')[0].file).toEqual(original);
+
+    await fit(user);
+    await approve(user);
+    second.unmount();
+    render(<Panel tabId={7} deps={deps} />);
+    await screen.findByText('tailored CV, not yet approved');
   });
 
   it('can be the original instead', async () => {

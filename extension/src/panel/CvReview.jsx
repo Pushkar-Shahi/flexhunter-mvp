@@ -59,11 +59,12 @@ export default function CvReview({
             <input
               type="checkbox"
               aria-label={`Attach CV to ${upload.label}`}
-              checked={ticks[upload.id] ?? true}
+              checked={Boolean(ticks[upload.id])}
               onChange={(e) => onTick(upload.id, e.target.checked)}
             />
             <span>{upload.label}</span>
           </label>
+          {upload.current && <p className="hint">On the page now: {upload.current}</p>}
           {results[upload.id] && <p className="status">{resultMessage(results[upload.id])}</p>}
         </div>
       ))}

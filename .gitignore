@@ -7,3 +7,4 @@ app/public/jobs.json
 .superpowers/
 .env*
 !.env.example
+extension/*.zip

@@ -1,4 +1,4 @@
-import { openOnTab } from '../src/background';
+import { forgetTab, openOnTab } from '../src/background';
 import { blockedSite } from '../src/lib/sites';
 import { fakeChrome } from './fakeChrome';
 
@@ -27,6 +27,22 @@ describe('clicking the icon', () => {
     api.scripting.executeScript.mockRejectedValue(new Error('Cannot access contents of the page.'));
     await openOnTab({ id: 7, url: 'chrome://extensions' }, api);
     expect(await stored(api)).toMatchObject({ state: 'cannot' });
+  });
+});
+
+describe('what the helper keeps about tabs', () => {
+  it('still opens when other tabs\' drafts fill the session store', async () => {
+    const api = fakeChrome({ sessionQuota: 2000 });
+    await api.storage.session.set({ 'draft:1': 'x'.repeat(950), 'draft:2': 'x'.repeat(950) });
+    await openOnTab({ id: 7, url: 'https://jobs.example.com/a' }, api);
+    expect(await stored(api)).toMatchObject({ state: 'ready' });
+  });
+
+  it('forgets a tab once it is closed', async () => {
+    const api = fakeChrome();
+    await api.storage.session.set({ 'tab:7': { state: 'ready' }, 'draft:7': { pageKey: 'k' }, 'tab:8': { state: 'ready' } });
+    await forgetTab(7, api);
+    expect(Object.keys(await api.storage.session.get(null))).toEqual(['tab:8']);
   });
 });
 

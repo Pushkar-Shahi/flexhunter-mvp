@@ -1,5 +1,6 @@
 // What the AI is asked about a form, and what of its reply may be offered to the person.
 import { claims, factsText } from './facts';
+import { knownWords, newNames } from './names';
 import { numbersIn } from './numbers';
 import { arrayOf, object, string, strings } from './schema';
 
@@ -63,14 +64,23 @@ function dateAnswer(value, extras, known) {
   return same ? good([value]) : doubt([value], 'check: this date is not written in your setup');
 }
 
+const squashed = (value) => value.toLowerCase().replace(/\s+/g, ' ').trim();
+const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// A choice is backed when the setup says it in so many words. A bare yes or no never is.
+const backed = (option, saved) =>
+  !/^(yes|no|y|n|true|false)$/i.test(option.trim()) &&
+  new RegExp(`(?<![\\p{L}\\p{N}])${escape(squashed(option))}(?![\\p{L}\\p{N}])`, 'u').test(saved);
+
 function judge(field, values, profile, known) {
   if (!values.length) return blank;
   if (['select', 'radio', 'checks'].includes(field.kind)) {
     const matched = values.map((v) => field.options.find((o) => o.toLowerCase() === v.trim().toLowerCase())).filter(Boolean);
     const kept = field.kind === 'checks' ? [...new Set(matched)] : matched.slice(0, 1);
     if (!kept.length) return blank;
-    const found = newNumber(kept.join(' '), known);
-    return found ? numberDoubt(kept, found) : good(kept);
+    const found = newNumber(kept.join(' '), known.numbers);
+    if (found) return numberDoubt(kept, found);
+    return kept.every((option) => backed(option, known.text)) ? good(kept) : doubt(kept, 'check: your setup does not say this');
   }
   if (field.kind === 'check') {
     return values[0].toLowerCase() === 'yes' ? doubt(['yes'], 'check: tick this only if it is true') : blank;
@@ -81,18 +91,32 @@ function judge(field, values, profile, known) {
     const saved = CONTACT[field.kind](value, profile.facts);
     return saved ? good([saved]) : blank;
   }
-  if (field.kind === 'number') return /^\d+(\.\d+)?$/.test(value) && known.has(String(Number(value))) ? good([value]) : blank;
-  if (field.kind === 'date') return dateAnswer(value, profile.extras, known);
+  if (field.kind === 'number') {
+    if (!/^\d+(\.\d+)?$/.test(value) || !known.numbers.has(String(Number(value)))) return blank;
+    // Only the extras answer a number question directly; a figure from a fact may answer something else.
+    return known.extras.has(String(Number(value))) ? good([value]) : doubt([value], 'check: is this the right number?');
+  }
+  if (field.kind === 'date') return dateAnswer(value, profile.extras, known.numbers);
   const isContact = [savedEmail, savedPhone, savedUrl].some((match) => match(value, profile.facts));
-  const found = isContact ? undefined : newNumber(value, known);
+  if (isContact) return good([value]);
+  const found = newNumber(value, known.numbers);
   if (found) return numberDoubt([value], found);
+  const [name] = newNames(value, known.words);
+  if (name) return doubt([value], `check: "${name}" is not in your setup`);
   if (field.maxLength && value.length > field.maxLength) return doubt([value], `too long: ${value.length} of ${field.maxLength}`);
   return good([value]);
 }
 
-export function checkAnswers(reply, fields, profile) {
+export function checkAnswers(reply, fields, profile, job = {}) {
   const replies = new Map((Array.isArray(reply?.answers) ? reply.answers : []).map((a) => [a?.id, a?.values]));
-  const known = new Set(numbersIn(factsText([claims(profile.facts), profile.extras])));
+  const saved = factsText([claims(profile.facts), profile.extras]);
+  const known = {
+    numbers: new Set(numbersIn(saved)),
+    extras: new Set(numbersIn(factsText(profile.extras))),
+    text: squashed(saved),
+    // The job's own name and company may be named in an answer; the rest of the job text may not.
+    words: knownWords(`${factsText([profile.facts, profile.extras])}\n${job.company ?? ''}\n${job.title ?? ''}`)
+  };
   return fields.map((field) => {
     const values = [replies.get(field.id)].flat().filter((v) => typeof v === 'string' && v.trim());
     const result = judge(field, values, profile, known);

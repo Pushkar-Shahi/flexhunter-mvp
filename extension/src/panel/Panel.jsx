@@ -23,7 +23,8 @@ const SKIP_LABEL = {
 };
 const defaultDeps = { askAI: defaultAskAI, renderCv: defaultRenderCv, loadFonts: defaultLoadFonts };
 
-const defaultUploadTicks = (uploads) => Object.fromEntries(uploads.filter((u) => u.isCv).map((u) => [u.id, true]));
+// A file the person already attached on the page is never replaced unless they tick it.
+const defaultUploadTicks = (uploads) => Object.fromEntries(uploads.filter((u) => u.isCv).map((u) => [u.id, !u.current]));
 
 export default function Panel({ tabId, deps = defaultDeps }) {
   const [loaded, setLoaded] = useState(false);
@@ -56,6 +57,8 @@ export default function Panel({ tabId, deps = defaultDeps }) {
 
   const persistSession = (next) => {
     if (!next.pageKey) return;
+    // A CV file is too big for the browser's 10 MB session store, which every tab shares: keep it in memory.
+    const { file, ...cv } = next.cvState;
     saveDraftSession(tabId, {
       pageKey: next.pageKey,
       url: next.url,
@@ -63,7 +66,9 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       job: next.job,
       drafts: next.drafts,
       ticks: next.ticks,
-      cv: next.cvState
+      cv
+    }).catch(() => {
+      // Only reopening the panel needs these; the drafts on screen are unaffected.
     });
   };
 
@@ -99,7 +104,13 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     }
   }
 
-  async function syncTab(nextRecord, savedSession = null) {
+  // The original comes back from setup; a fitted CV has to be approved again, which makes its PDF anew.
+  const restoredCv = (saved, original) => {
+    if (saved?.mode === 'original') return original ? { ...saved, approved: true, file: original } : EMPTY_CV;
+    return saved?.mode === 'tailored' ? { ...saved, approved: false, file: null } : EMPTY_CV;
+  };
+
+  async function syncTab(nextRecord, savedSession = null, original = null) {
     setRecord(nextRecord);
     if (!nextRecord || nextRecord.state !== 'ready') return;
     const knownKey = pageKeyRef.current ?? savedSession?.pageKey ?? null;
@@ -114,7 +125,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
             setJob(savedSession.job);
             setDrafts(savedSession.drafts ?? null);
             setTicks(savedSession.ticks ?? defaultUploadTicks(savedSession.page.uploads));
-            setCvState(savedSession.cv ?? EMPTY_CV);
+            setCvState(restoredCv(savedSession.cv, original));
           }
           setChanged(false);
           return;
@@ -132,7 +143,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       const [all, { record: rec, saved }] = await Promise.all([loadAll(), loadTabState(tabId)]);
       if (!active) return;
       setStore(all);
-      await syncTab(rec, saved);
+      await syncTab(rec, saved, all.cv);
       if (active) setLoaded(true);
     })();
 
@@ -178,12 +189,8 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     return (
       <main className="panel">
         <section>
-          <p className="warning">
-            FlexHunter does not run on {record.site} — its terms restrict automated form-filling tools.
-          </p>
-          <p className="hint">
-            You can still use FlexHunter on other job sites, including Indeed, Wellfound, and most company career pages.
-          </p>
+          <p className="warning">FlexHunter does not run on {record.site}.</p>
+          <p className="hint">You can still fill this form yourself.</p>
         </section>
       </main>
     );
@@ -236,7 +243,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
       const request = buildAnswerRequest({ fields: page.fields, job, profile, instructions: settings.instructions });
       const reply = await deps.askAI(settings.ai, request);
       if (seq !== readSeqRef.current) return;
-      const checked = checkAnswers(reply, page.fields, profile);
+      const checked = checkAnswers(reply, page.fields, profile, job);
       const nextTicks = { ...ticks };
       for (const item of checked) nextTicks[item.id] = item.tick;
       setDrafts(checked);
@@ -338,7 +345,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
     }
 
     for (const upload of cvUploads) {
-      if (!(ticks[upload.id] ?? true)) continue;
+      if (!ticks[upload.id]) continue;
       if (!cvState.approved || !cvState.file) {
         nextResults[upload.id] = { ok: false, message: 'Approve the CV before it can be attached.' };
         continue;
@@ -420,7 +427,7 @@ export default function Panel({ tabId, deps = defaultDeps }) {
         </div>
       </header>
 
-      {noControls && page.frames.length > 0 && (
+      {page.frames.length > 0 && (
         <section>
           <p>The form is inside a frame FlexHunter cannot reach.</p>
           <button type="button" className="primary" onClick={() => chrome.tabs.create({ url: page.frames[0] })}>
