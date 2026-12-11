@@ -57,6 +57,18 @@ export function useSync({ cloud, state, apply }) {
     return true;
   }, [writeMeta]);
 
+  // auth-js drops the local session before revoking it, so a failed revoke still signs out here.
+  const leave = useCallback(async () => {
+    try {
+      await cloud.signOut();
+    } catch (error) {
+      // Signed out locally; only the server-side revoke failed.
+    }
+    writeMeta(null);
+    setSignedIn(null);
+    setStatus('idle');
+  }, [cloud, setSignedIn, writeMeta]);
+
   const enqueue = useCallback((task) => {
     const run = queue.current.then(task);
     queue.current = run.catch(() => {});
@@ -87,17 +99,18 @@ export function useSync({ cloud, state, apply }) {
           return;
         }
         if (action === 'unlink') {
-          writeMeta(null);
-          await cloud.signOut();
-          setSignedIn(null);
-          setStatus('idle');
+          await leave();
           return;
         }
         if (action === 'pull') {
           const remote = stable(row.data);
           writeMeta({ userId, synced: remote, seen: remote, changedAt: row.updated_at });
           applyRef.current(row.data);
-        } else if (action === 'merge') {
+          // Return before noteChange: state still holds the pre-apply data until the next render.
+          setStatus('idle');
+          return;
+        }
+        if (action === 'merge') {
           const merged = studentData(mergeFirstSignIn(data, row.data));
           const mergedKey = stable(merged);
           const changedAt = now();
@@ -108,7 +121,10 @@ export function useSync({ cloud, state, apply }) {
             if (!live()) return;
             writeMeta({ ...readMeta(), synced: mergedKey });
           }
-        } else if (action === 'push') {
+          setStatus('idle');
+          return;
+        }
+        if (action === 'push') {
           const updatedAt = meta?.changedAt ?? now();
           await cloud.save(userId, data, updatedAt);
           if (!live()) return;
@@ -124,7 +140,7 @@ export function useSync({ cloud, state, apply }) {
         if (live()) setStatus('error');
       }
     });
-  }, [cloud, enqueue, noteChange, schedule, setSignedIn, writeMeta]);
+  }, [cloud, enqueue, leave, noteChange, schedule, setSignedIn, writeMeta]);
   syncRef.current = requestSync;
 
   // Stops pending and running syncs, then runs `task` once they have finished.
@@ -175,25 +191,17 @@ export function useSync({ cloud, state, apply }) {
   // Leaves app data alone: the caller clears it.
   const signOut = useCallback(() => {
     if (!cloud) return Promise.resolve();
-    return stopSyncing(async () => {
-      await cloud.signOut();
-      writeMeta(null);
-      setSignedIn(null);
-      setStatus('idle');
-    });
-  }, [cloud, setSignedIn, stopSyncing, writeMeta]);
+    return stopSyncing(leave);
+  }, [cloud, leave, stopSyncing]);
 
   const removeAccountData = useCallback(() => {
     const signedIn = userRef.current;
     if (!cloud || !signedIn) return Promise.reject(new Error('Not signed in'));
     return stopSyncing(async () => {
       await cloud.remove(signedIn.id);
-      writeMeta(null);
-      setSignedIn(null);
-      setStatus('idle');
-      await cloud.signOut();
+      await leave();
     });
-  }, [cloud, setSignedIn, stopSyncing, writeMeta]);
+  }, [cloud, leave, stopSyncing]);
 
   const meta = readMeta();
   const unsynced = Boolean(user) && meta?.synced !== current;

@@ -59,6 +59,9 @@ it('applies the account data on a clean device', async () => {
   await settle();
   expect(apply).toHaveBeenCalledWith(account);
   cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(account));
+  await settle(2000);
+  expect(cloud.load).toHaveBeenCalledTimes(1);
+  expect(meta().changedAt).toBe(new Date(Date.now() - 2000).toISOString());
 });
 
 it('keeps an edit made while loading', async () => {
@@ -123,6 +126,9 @@ it('does not count pulled data as a new local change', async () => {
   await cloud.emit(user);
   await settle();
   expect(apply).toHaveBeenCalledWith(account);
+  await settle(2000);
+  expect(cloud.load).toHaveBeenCalledTimes(1);
+  expect(meta().changedAt).toBe(recent);
   rerender({ state: account });
   await settle(2000);
   expect(cloud.save).not.toHaveBeenCalled();
@@ -204,4 +210,42 @@ it('leaves everything as it was when removing fails', async () => {
   expect(meta()).toEqual(before);
   expect(cloud.signOut).not.toHaveBeenCalled();
   expect(result.current.user).toEqual(user);
+});
+
+it('unlinks even when the sign-out revoke fails', async () => {
+  linked(base, old);
+  const cloud = makeCloud();
+  cloud.signOut.mockRejectedValue(new Error('offline'));
+  const { result } = setup(cloud);
+  await cloud.emit(user);
+  await settle();
+  expect(meta()).toBeNull();
+  expect(result.current.user).toBeNull();
+  expect(result.current.status).toBe('idle');
+});
+
+it('signs out even when the revoke request fails', async () => {
+  const cloud = makeCloud();
+  const { result } = setup(cloud);
+  await cloud.emit(user);
+  await settle();
+  cloud.signOut.mockRejectedValue(new Error('offline'));
+  await act(() => result.current.signOut());
+  expect(meta()).toBeNull();
+  expect(result.current.user).toBeNull();
+});
+
+it('finishes removing account data when the revoke request fails', async () => {
+  const cloud = makeCloud();
+  const { result, rerender } = setup(cloud);
+  await cloud.emit(user);
+  await settle();
+  cloud.signOut.mockRejectedValue(new Error('offline'));
+  rerender({ state: { ...base, name: 'B' } });
+  await act(() => result.current.removeAccountData());
+  await settle(2000);
+  expect(cloud.row).toBeNull();
+  expect(cloud.save).toHaveBeenCalledTimes(1);
+  expect(meta()).toBeNull();
+  expect(result.current.user).toBeNull();
 });
