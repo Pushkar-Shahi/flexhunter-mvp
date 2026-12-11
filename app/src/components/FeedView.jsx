@@ -42,6 +42,13 @@ const hoursText = ({ hoursFrom, hoursTo }) => {
   return hoursFrom === hoursTo ? `${hoursFrom} hrs a week` : `${hoursFrom}–${hoursTo} hrs a week`;
 };
 
+// Adzuna's terms: every advert of theirs carries its linked name, at least 116 by 23 pixels.
+const AdzunaCredit = () => (
+  <a href="https://www.adzuna.in" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center min-w-[116px] min-h-[23px] text-sm font-extrabold text-blue-700 dark:text-blue-400 underline">
+    Adzuna
+  </a>
+);
+
 // Sites that don't offer a job feed: open their own search for the same words.
 const searchSites = (query) => {
   const words = encodeURIComponent(query);
@@ -207,6 +214,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
                       <span className="text-base font-bold text-slate-900 dark:text-white leading-snug break-words">{job.title}</span>
                       <span className="text-[13px] text-slate-600 dark:text-slate-400">{job.company} · {job.payText} · {hoursText(job)}</span>
                     </button>
+                    {job.source === 'adzuna' && <AdzunaCredit />}
                   </li>
                 );
               })}
@@ -224,6 +232,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
               <div className="space-y-1.5">
                 <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight break-words">{selected.title}</h2>
                 <p className="text-sm text-slate-600 dark:text-slate-400">{selected.company}</p>
+                {selected.source === 'adzuna' && <AdzunaCredit />}
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => onToggleSave(selected)} disabled={Boolean(entry && entry.status !== 'saved')} className={secondaryButton}>

@@ -46,6 +46,8 @@ jobs:
       - name: Build Job List
         env:
           LIVE_JOBS_URL: https://pushkar-shahi.github.io/flexhunter-mvp/jobs.json
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
         run: |
           cd app
           npm run jobs
