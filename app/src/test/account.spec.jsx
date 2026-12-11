@@ -82,6 +82,8 @@ it('signs in or creates an account with email and password, and shows why it fai
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
   expect(cloud.signUp).toHaveBeenCalledWith('a@b.test', 'secret123');
+  expect(await screen.findByRole('status')).toHaveTextContent('Account created. Now click Sign in.');
+  expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
 });
 
 it('sign out clears this browser and keeps the account row', async () => {

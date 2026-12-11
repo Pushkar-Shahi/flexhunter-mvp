@@ -8,13 +8,16 @@ const field = 'min-h-11 w-full px-3 rounded-xl text-sm border border-slate-300 d
 // Optional email sign-in that keeps this student's data the same on every device.
 export default function AccountCard({ sync, onSignOut }) {
   const [signInError, setSignInError] = useState(null);
+  const [created, setCreated] = useState(false);
 
   const submit = (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const creating = event.nativeEvent.submitter?.value === 'create';
     setSignInError(null);
+    setCreated(false);
     (creating ? sync.signUp : sync.signIn)(form.get('email'), form.get('password'))
+      .then(() => setCreated(creating))
       .catch((error) => setSignInError(error.message));
   };
 
@@ -46,6 +49,9 @@ export default function AccountCard({ sync, onSignOut }) {
             Create account
           </button>
         </form>
+      )}
+      {created && !sync.user && (
+        <p role="status" className="text-xs font-bold text-emerald-700 dark:text-emerald-400">Account created. Now click Sign in.</p>
       )}
       {notice && <p role="alert" className="text-xs font-bold text-red-700 dark:text-red-400">{notice}</p>}
     </div>

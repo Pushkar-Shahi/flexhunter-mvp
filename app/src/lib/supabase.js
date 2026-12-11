@@ -25,7 +25,12 @@ const createCloud = () => {
       check(await client.auth.signInWithPassword({ email, password }));
     },
     async signUp(email, password) {
-      check(await client.auth.signUp({ email, password }));
+      // A throwaway client: Supabase signs a new account straight in, and the student
+      // should stay on the sign-in page until they sign in themselves.
+      const signUpOnly = createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false, storageKey: 'flexhunter-signup' }
+      });
+      check(await signUpOnly.auth.signUp({ email, password }));
     },
     async signOut() {
       check(await client.auth.signOut({ scope: 'local' }));
