@@ -23,9 +23,30 @@ import { CheckCircle2 } from 'lucide-react';
 // Set after sign out or account delete so other open tabs drop the student's data too.
 const CLEARED_KEY = 'flexhunter_cleared';
 
+const ADDRESS = { settings: 'week', feed: 'feed', tracker: 'tracker', saved: 'saved' };
+const viewFromAddress = () => Object.keys(ADDRESS).find((view) => location.hash === `#/${ADDRESS[view]}`);
+
 export default function App({ cloud = realCloud }) {
   // Navigation: 'settings' | 'feed' | 'tracker' | 'saved'
-  const [activeView, setActiveView] = useState('settings');
+  // Each screen has its own address (#/feed), which also works on static hosting.
+  const [activeView, setView] = useState(() => viewFromAddress() ?? 'settings');
+  const setActiveView = (view) => {
+    setView(view);
+    history.pushState(null, '', `#/${ADDRESS[view]}`);
+  };
+  useEffect(() => {
+    // Back, forward, or an address typed by hand.
+    const follow = () => {
+      const view = viewFromAddress();
+      if (view) setView(view);
+    };
+    window.addEventListener('popstate', follow);
+    window.addEventListener('hashchange', follow);
+    return () => {
+      window.removeEventListener('popstate', follow);
+      window.removeEventListener('hashchange', follow);
+    };
+  }, []);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Theme State: 'light' | 'dark'
@@ -299,6 +320,13 @@ export default function App({ cloud = realCloud }) {
     localStorage.setItem('flexhunter_demo_kept', '1');
     setDemoKept(true);
   };
+
+  // Keep the address in step with what is on screen.
+  useEffect(() => {
+    if (cloud && !sync.ready) return;
+    const hash = cloud && !sync.user ? '#/login' : `#/${ADDRESS[activeView]}`;
+    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+  }, [cloud, sync.ready, sync.user, activeView]);
 
   // With accounts set up, the app sits behind the sign-in page.
   if (cloud && !sync.user) {

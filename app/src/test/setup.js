@@ -7,3 +7,6 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
 });
+
+// Each test starts at the plain address.
+afterEach(() => history.replaceState(null, "", "/"));
