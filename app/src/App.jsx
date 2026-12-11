@@ -10,8 +10,11 @@ import EmailDraftModal from './components/EmailDraftModal';
 import { InstallBanner } from './components/InstallPrompt';
 import { useInstallPrompt } from './hooks/useInstallPrompt';
 import DemoDataNotice from './components/DemoDataNotice';
+import AccountCard from './components/AccountCard';
 import { useJobs } from './hooks/useJobs';
 import { useExtensionHandoff } from './hooks/useExtensionHandoff';
+import { useSync } from './hooks/useSync';
+import { cloud as realCloud } from './lib/supabase';
 import { isDemoEntry, isDemoWeek } from './lib/demoData';
 import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
 import { CheckCircle2 } from 'lucide-react';
@@ -20,7 +23,7 @@ import { CheckCircle2 } from 'lucide-react';
 const OLD_DEMO_PORTFOLIO = 'https://behance.net/tanmay-portfolio';
 const ownPortfolio = (link) => (typeof link === 'string' && link !== OLD_DEMO_PORTFOLIO ? link : '');
 
-export default function App() {
+export default function App({ cloud = realCloud }) {
   // Navigation: 'settings' | 'feed' | 'tracker' | 'saved'
   const [activeView, setActiveView] = useState('settings');
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -65,6 +68,8 @@ export default function App() {
   const [portfolio, setPortfolio] = useState(() => ownPortfolio(localStorage.getItem('flexhunter_portfolio_link')));
   // Bumped on reset or import so screens that keep their own copy of saved data reload it.
   const [dataVersion, setDataVersion] = useState(0);
+  // Bumped when account data arrives. Only the feed keeps a copy; settings must not remount mid-typing.
+  const [pullVersion, setPullVersion] = useState(0);
 
   // Modals State
   const [draftEmailApp, setDraftEmailApp] = useState(null);
@@ -126,6 +131,20 @@ export default function App() {
   };
 
   useExtensionHandoff(setApplications, showToast);
+
+  const sync = useSync({
+    cloud,
+    state: { applications, schedule, maxHours, stipendRequired, name, portfolio },
+    apply: (data) => {
+      setApplications(data.applications);
+      setSchedule(data.schedule);
+      setMaxHours(data.maxHours);
+      setStipendRequired(data.stipendRequired);
+      setName(data.name);
+      setPortfolio(ownPortfolio(data.portfolio));
+      setPullVersion((v) => v + 1);
+    }
+  });
 
   // Save a role from the list, or take the save back
   const handleToggleSave = (job) => {
@@ -206,24 +225,49 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // Clear everything FlexHunter keeps in this browser
-  const handleResetData = () => {
-    if (window.confirm('Delete your FlexHunter data from this browser?')) {
-      // Only FlexHunter's own keys: other sites on this address share localStorage.
-      Object.keys(localStorage)
-        .filter((key) => key.startsWith('flexhunter_'))
-        .forEach((key) => localStorage.removeItem(key));
-      setApplications([]);
-      setMaxHours(15);
-      setRemoteOnly(true);
-      setStipendRequired(false);
-      setSchedule({});
-      setName('');
-      setPortfolio('');
-      setTheme('light');
-      setDataVersion((v) => v + 1);
-      showToast('Your data was cleared.');
+  // Remove everything FlexHunter keeps in this browser, in storage and on screen
+  const clearBrowserData = () => {
+    // Only FlexHunter's own keys: other sites on this address share localStorage.
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith('flexhunter_'))
+      .forEach((key) => localStorage.removeItem(key));
+    setApplications([]);
+    setMaxHours(15);
+    setRemoteOnly(true);
+    setStipendRequired(false);
+    setSchedule({});
+    setName('');
+    setPortfolio('');
+    setTheme('light');
+    setSearchQuery('');
+    setDraftEmailApp(null);
+    setDemoKept(false);
+    setDataVersion((v) => v + 1);
+  };
+
+  // Clear this browser, and the account copy too when signed in
+  const handleResetData = async () => {
+    if (sync.user) {
+      if (!window.confirm('Delete your FlexHunter data from your account and this browser?')) return;
+      try {
+        await sync.removeAccountData();
+      } catch (error) {
+        showToast("Couldn't delete your account data. Nothing was removed.");
+        return;
+      }
+    } else if (!window.confirm('Delete your FlexHunter data from this browser?')) {
+      return;
     }
+    clearBrowserData();
+    showToast('Your data was cleared.');
+  };
+
+  // Signing out leaves nothing of this student's in the browser; the account copy stays.
+  const handleSignOut = async () => {
+    const warning = sync.unsynced ? " Some changes haven't synced yet and will be lost." : '';
+    if (!window.confirm(`Sign out and remove FlexHunter data from this browser?${warning}`)) return;
+    await sync.signOut();
+    clearBrowserData();
   };
 
   const getBreadcrumb = () => {
@@ -295,31 +339,34 @@ export default function App() {
 
           {/* Screen 1: Availability & Preferences */}
           {activeView === 'settings' && (
-            <ProfileAvailabilityView
-              key={dataVersion}
-              maxHours={maxHours}
-              setMaxHours={setMaxHours}
-              remoteOnly={remoteOnly}
-              setRemoteOnly={setRemoteOnly}
-              stipendRequired={stipendRequired}
-              setStipendRequired={setStipendRequired}
-              schedule={schedule}
-              setSchedule={setSchedule}
-              name={name}
-              setName={setName}
-              portfolio={portfolio}
-              setPortfolio={setPortfolio}
-              onSave={() => {
-                showToast("Preferences saved! Showing your curated match feed.");
-                setActiveView('feed');
-              }}
-            />
+            <>
+              <ProfileAvailabilityView
+                key={dataVersion}
+                maxHours={maxHours}
+                setMaxHours={setMaxHours}
+                remoteOnly={remoteOnly}
+                setRemoteOnly={setRemoteOnly}
+                stipendRequired={stipendRequired}
+                setStipendRequired={setStipendRequired}
+                schedule={schedule}
+                setSchedule={setSchedule}
+                name={name}
+                setName={setName}
+                portfolio={portfolio}
+                setPortfolio={setPortfolio}
+                onSave={() => {
+                  showToast("Preferences saved! Showing your curated match feed.");
+                  setActiveView('feed');
+                }}
+              />
+              {cloud && <AccountCard sync={sync} onSignOut={handleSignOut} />}
+            </>
           )}
 
           {/* Screen 2: Job feed */}
           {activeView === 'feed' && (
             <FeedView
-              key={dataVersion}
+              key={`${dataVersion}-${pullVersion}`}
               feed={feed}
               prefs={{ maxHours, remoteOnly, stipendRequired, schedule }}
               previousVisit={previousVisit}
