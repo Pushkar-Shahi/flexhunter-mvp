@@ -21,7 +21,7 @@ const MARK = {
 };
 
 const chipClass = (on) =>
-  `min-h-11 px-4 rounded-full border text-[13px] cursor-pointer transition-colors ${
+  `min-h-11 px-2 sm:px-4 rounded-full border text-xs sm:text-[13px] whitespace-nowrap text-center cursor-pointer transition-colors ${
     on
       ? 'bg-blue-700 border-blue-700 text-white font-bold'
       : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -169,7 +169,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
           </button>
           <span className="fh-meta">{matches.length} roles · best fit first</span>
         </div>
-        <div id="feed-filters" role="group" aria-label="Filters" className={filtersOpen ? "mt-2 flex flex-wrap items-center gap-2" : "hidden"}>
+        <div id="feed-filters" role="group" aria-label="Filters" className={filtersOpen ? "mt-3 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center" : "hidden"}>
           <button type="button" aria-pressed={filters.hours} onClick={() => toggle('hours')} className={chipClass(filters.hours)}>Up to {maxHours} hours</button>
           <button type="button" aria-pressed={filters.paid} onClick={() => toggle('paid')} className={chipClass(filters.paid)}>Paid</button>
           <button type="button" aria-pressed={filters.checked} onClick={() => toggle('checked')} className={chipClass(filters.checked)}>Checked by us</button>
@@ -297,15 +297,15 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
         <p className="text-xs text-slate-600 dark:text-slate-400">
           <span>{updatedLabel(feed.fetchedAt, new Date())}{newCount ? ` · ${newCount} new` : ''}</span>
           {' · '}
-          <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 font-semibold text-blue-700 dark:text-blue-400 underline">
+          <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 dark:text-blue-400 underline">
             Jobs from Himalayas
           </a>
           {', Unstop and company career pages'}
         </p>
-        <nav aria-label="Search other job sites" className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">Search more on</span>
+        <nav aria-label="Search other job sites" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+          <span className="col-span-2 text-xs font-semibold text-slate-600 dark:text-slate-400">Search more on</span>
           {searchSites(searchQuery.trim()).map(([site, url]) => (
-            <a key={site} href={url} target="_blank" rel="noopener noreferrer" className={`${chipClass(false)} inline-flex items-center gap-1.5`}>
+            <a key={site} href={url} target="_blank" rel="noopener noreferrer" className={`${chipClass(false)} inline-flex items-center justify-center gap-1.5`}>
               {site}
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>

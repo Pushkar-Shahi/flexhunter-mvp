@@ -17,7 +17,7 @@ function Switch({ label, hint, on, onChange }) {
         role="switch"
         aria-checked={on}
         aria-label={label}
-        className={`w-12 min-h-11 shrink-0 grid place-items-center cursor-pointer ${
+        className={`min-w-12 min-h-11 shrink-0 flex items-center justify-end cursor-pointer ${
           on ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300'
         }`}
       >
@@ -64,7 +64,7 @@ export default function ProfileAvailabilityView({
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(260px,1fr)_2fr] gap-4 items-start">
-        <div className={`${card} p-5 space-y-4`}>
+        <div className={`${card} p-4 sm:p-5 space-y-4`}>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">Your limits</h2>
           <div className="space-y-2">
             <div className="flex justify-between items-center text-sm font-bold">
@@ -92,7 +92,7 @@ export default function ProfileAvailabilityView({
           </div>
         </div>
 
-        <div className={`${card} min-w-0 lg:row-span-2 p-3 sm:p-6 space-y-4`}>
+        <div className={`${card} min-w-0 lg:row-span-2 p-4 sm:p-6 space-y-4`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">College Schedule</h2>
@@ -109,8 +109,8 @@ export default function ProfileAvailabilityView({
             </div>
           </div>
 
-          <div className="max-h-[48dvh] overflow-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-            <table className="min-w-[420px] w-full table-fixed text-center text-xs border-collapse">
+          <div className="sm:max-h-[48dvh] overflow-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table className="sm:min-w-[420px] w-full table-fixed text-center text-xs border-collapse">
               <thead className="sticky top-0 z-10 bg-[var(--surface)]">
                 <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
                   <th className="w-12 sm:w-16" aria-label="Hour" />
@@ -126,13 +126,13 @@ export default function ProfileAvailabilityView({
                     {DAYS.map((day) => {
                       const busy = Boolean(schedule[`${day}-${hour}`]?.blocked);
                       return (
-                        <td key={day} className="p-0.5 sm:p-1">
+                        <td key={day} className="p-[3px] sm:p-1">
                           <button
                             type="button"
                             onClick={() => toggleSlot(day, hour)}
                             aria-label={`${day} ${hour}`}
                             aria-pressed={busy}
-                            className={`w-full min-w-11 h-11 rounded border cursor-pointer text-[10px] font-bold truncate ${
+                            className={`w-full min-w-0 sm:min-w-11 h-10 sm:h-11 rounded border cursor-pointer text-[10px] font-bold truncate ${
                               busy
                                 ? 'bg-[var(--lecture)] text-[var(--paper)] border-transparent'
                                 : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400'
@@ -154,7 +154,7 @@ export default function ProfileAvailabilityView({
           </button>
         </div>
 
-        <div className={`${card} p-5 space-y-4`}>
+        <div className={`${card} p-4 sm:p-5 space-y-4`}>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">About you</h2>
           <div className="space-y-1.5">
             <label htmlFor="student-name" className="text-sm font-bold text-slate-700 dark:text-slate-300">Your name</label>

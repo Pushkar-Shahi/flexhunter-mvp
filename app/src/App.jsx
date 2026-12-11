@@ -380,7 +380,7 @@ export default function App({ cloud = realCloud }) {
         />
 
         {/* Content View Container */}
-        <main className="flex-1 min-h-0 p-3 sm:p-4 md:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-h-0 p-4 sm:p-5 md:p-6 overflow-y-auto max-w-7xl w-full mx-auto">
           
           {!demoKept && (demoWeek || demoEntries > 0) && (
             <DemoDataNotice week={demoWeek} entries={demoEntries > 0} onRemove={removeDemoData} onKeep={keepDemoData} />

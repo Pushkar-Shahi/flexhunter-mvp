@@ -194,7 +194,7 @@ export default function ApplicationTrackerView({
         </div>
 
         {/* Right Controls */}
-        <div className="flex flex-wrap items-center gap-2 relative">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 relative">
           
           {/* Filter Dropdown */}
           <div className="relative">
@@ -204,7 +204,7 @@ export default function ApplicationTrackerView({
                 setShowFilterMenu(!showFilterMenu);
                 setShowSortMenu(false);
               }}
-              className={`min-h-11 px-4 rounded-xl border text-xs font-bold transition-colors flex items-center space-x-1.5 ${
+              className={`w-full sm:w-auto justify-center min-h-11 px-4 rounded-xl border text-xs font-bold transition-colors flex items-center space-x-1.5 ${
                 filterMode !== 'all'
                   ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
@@ -246,7 +246,7 @@ export default function ApplicationTrackerView({
                 setShowSortMenu(!showSortMenu);
                 setShowFilterMenu(false);
               }}
-              className="flex items-center space-x-1 min-h-11 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
+              className="w-full sm:w-auto justify-center flex items-center space-x-1 min-h-11 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
               <span>Sort: {sortBy === 'newest' ? 'Newest' : sortBy === 'company' ? 'Company' : 'Urgency'}</span>
@@ -280,7 +280,7 @@ export default function ApplicationTrackerView({
           {/* Add Application Button */}
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="fh-primary flex items-center gap-2"
+            className="fh-primary col-span-2 sm:col-span-1 justify-center flex items-center gap-2"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Application</span>
