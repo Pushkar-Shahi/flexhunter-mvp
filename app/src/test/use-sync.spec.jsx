@@ -255,12 +255,21 @@ it('finishes removing account data when the revoke request fails', async () => {
 // A browser tab: its own React state, sharing localStorage and the account row with other tabs.
 const tab = (cloud, initial) => {
   const apply = vi.fn();
-  const { result } = renderHook(() => {
+  const { result, unmount } = renderHook(() => {
     const [state, setState] = useState(initial);
     const sync = useSync({ cloud, state, apply: (data) => { apply(data); setState(data); } });
     return { sync, setState };
   });
-  return { apply, result, edit: (state) => act(() => result.current.setState(state)) };
+  return { apply, result, unmount, edit: (state) => act(() => result.current.setState(state)) };
+};
+// What App keeps in this browser's storage for every tab.
+const persist = (data) => {
+  localStorage.setItem('flexhunter_exact_apps', JSON.stringify(data.applications));
+  localStorage.setItem('flexhunter_schedule', JSON.stringify(data.schedule));
+  localStorage.setItem('flexhunter_exact_hours', String(data.maxHours));
+  localStorage.setItem('flexhunter_stipend_req', String(data.stipendRequired));
+  localStorage.setItem('flexhunter_name', data.name);
+  localStorage.setItem('flexhunter_portfolio_link', data.portfolio);
 };
 const focus = () => act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
 const otherTabWroteMeta = () => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key: META })); });
@@ -361,4 +370,54 @@ it('uploads an edit made while offline once back online', async () => {
   await act(async () => { window.dispatchEvent(new Event('online')); });
   await settle();
   expect(cloud.save).toHaveBeenCalledWith('u1', edited, expect.any(String));
+});
+
+it('uploads the edit of a tab that closed before saving it', async () => {
+  linked(base, old);
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const a = tab(cloud, base);
+  const b = tab(cloud, base);
+  await cloud.emit(user);
+  await settle();
+  const edited = { ...base, name: 'closed tab' };
+  a.edit(edited);
+  persist(edited);
+  a.unmount();
+  await focus();
+  await settle(2000);
+  expect(cloud.row.data).toEqual(edited);
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(edited));
+  expect(b.apply).toHaveBeenLastCalledWith(edited);
+  expect(b.result.current.sync.unsynced).toBe(false);
+});
+
+it('uploads the data of a tab whose first upload failed before it closed', async () => {
+  const cloud = makeCloud();
+  cloud.save.mockRejectedValueOnce(new Error('offline'));
+  const fresh = { ...base, name: 'fresh' };
+  persist(fresh);
+  const a = tab(cloud, fresh);
+  const b = tab(cloud, base);
+  await cloud.emit(user);
+  await settle();
+  a.unmount();
+  await focus();
+  await settle(2000);
+  expect(cloud.row.data).toEqual(fresh);
+  cloud.save.mock.calls.forEach(([, data]) => expect(data).toEqual(fresh));
+  expect(b.apply).toHaveBeenLastCalledWith(fresh);
+});
+
+it('never uploads its old copy when the browser copy is not the newest change', async () => {
+  linked(base, old);
+  const cloud = makeCloud({ data: base, updated_at: old });
+  const a = tab(cloud, base);
+  tab(cloud, base);
+  await cloud.emit(user);
+  await settle();
+  a.edit({ ...base, name: 'not stored' });
+  a.unmount();
+  await focus();
+  await settle(2000);
+  expect(cloud.save).not.toHaveBeenCalled();
 });

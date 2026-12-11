@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { decide, mergeFirstSignIn, stable, studentData } from '../lib/sync';
+import { readBrowserData } from '../lib/browserData';
 
 const META_KEY = 'flexhunter_sync';
 const DELAY = 1500;
@@ -92,7 +93,18 @@ export function useSync({ cloud, state, apply }) {
         if (!live()) return;
         noteChange();
         const meta = readMeta();
-        const data = studentData(stateRef.current);
+        let data = studentData(stateRef.current);
+        if (meta && stable(data) !== meta.seen) {
+          // A tab that closed (or failed to upload) left the newest data in this browser's storage:
+          // take it over so it still reaches the account. This tab's own older copy is never uploaded.
+          const stored = studentData(readBrowserData());
+          if (stable(stored) === meta.seen) {
+            noted.current = meta.seen;
+            stateRef.current = { ...stateRef.current, ...stored };
+            applyRef.current(stored);
+            data = stored;
+          }
+        }
         const local = stable(data);
         const action = decide({ meta, userId, data, row });
 

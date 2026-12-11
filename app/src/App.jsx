@@ -17,11 +17,9 @@ import { useSync } from './hooks/useSync';
 import { cloud as realCloud } from './lib/supabase';
 import { isDemoEntry, isDemoWeek } from './lib/demoData';
 import { entryFor, localDay, markApplied, toggleSaved } from './lib/saved';
+import { ownPortfolio, readBrowserData } from './lib/browserData';
 import { CheckCircle2 } from 'lucide-react';
 
-// A portfolio link the old demo filled in by itself; never treat it as the student's.
-const OLD_DEMO_PORTFOLIO = 'https://behance.net/tanmay-portfolio';
-const ownPortfolio = (link) => (typeof link === 'string' && link !== OLD_DEMO_PORTFOLIO ? link : '');
 // Set after sign out or account delete so other open tabs drop the student's data too.
 const CLEARED_KEY = 'flexhunter_cleared';
 
@@ -51,23 +49,16 @@ export default function App({ cloud = realCloud }) {
   // Search Query
   const [searchQuery, setSearchQuery] = useState('');
 
+  // The student's data as saved in this browser
+  const [stored] = useState(readBrowserData);
+
   // Constraints State (Screen 1)
-  const [maxHours, setMaxHours] = useState(() => {
-    return Number(localStorage.getItem('flexhunter_exact_hours')) || 15;
-  });
+  const [maxHours, setMaxHours] = useState(stored.maxHours);
   const [remoteOnly, setRemoteOnly] = useState(true);
-  const [stipendRequired, setStipendRequired] = useState(
-    () => localStorage.getItem('flexhunter_stipend_req') === 'true'
-  );
-  const [schedule, setSchedule] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('flexhunter_schedule')) || {};
-    } catch (e) {
-      return {};
-    }
-  });
-  const [name, setName] = useState(() => localStorage.getItem('flexhunter_name') || '');
-  const [portfolio, setPortfolio] = useState(() => ownPortfolio(localStorage.getItem('flexhunter_portfolio_link')));
+  const [stipendRequired, setStipendRequired] = useState(stored.stipendRequired);
+  const [schedule, setSchedule] = useState(stored.schedule);
+  const [name, setName] = useState(stored.name);
+  const [portfolio, setPortfolio] = useState(stored.portfolio);
   // Bumped on reset or import so screens that keep their own copy of saved data reload it.
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -78,17 +69,7 @@ export default function App({ cloud = realCloud }) {
   const [toastMessage, setToastMessage] = useState(null);
 
   // Applications CRM State (Screen 3 & Saved Jobs)
-  const [applications, setApplications] = useState(() => {
-    const saved = localStorage.getItem('flexhunter_exact_apps');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-    return [];
-  });
+  const [applications, setApplications] = useState(stored.applications);
 
   // Sync theme with <html> class and localStorage
   useEffect(() => {
