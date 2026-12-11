@@ -5,6 +5,7 @@ import { isKept, newestPerCompany, toJob } from '../src/lib/feedRules.js';
 import { mergeJobs, parsePicks } from '../src/lib/picks.js';
 import { readAdzuna } from './adzuna.mjs';
 import { BOARDS, readBoards } from './boards.mjs';
+import { readUnstop } from './unstop.mjs';
 
 const API = 'https://himalayas.app/jobs/api/search';
 const TYPES = ['Intern', 'Part Time'];
@@ -44,7 +45,7 @@ async function readLiveList(fetchImpl, liveUrl, now) {
   };
 }
 
-export async function buildJobList({ fetchImpl, picksText, liveUrl, now, boards = [], adzuna }) {
+export async function buildJobList({ fetchImpl, picksText, liveUrl, now, boards = [], adzuna, unstop = false }) {
   // Picks first: a mistake there should stop the build before any waiting on the network.
   const today = new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
   const picks = parsePicks(picksText, today);
@@ -63,8 +64,9 @@ export async function buildJobList({ fetchImpl, picksText, liveUrl, now, boards 
   }
   const companies = await readBoards((url) => readJson(fetchImpl, url), boards);
   const aggregated = await readAdzuna((url) => readJson(fetchImpl, url), adzuna);
-  warnings.push(...companies.warnings, ...aggregated.warnings);
-  const jobs = mergeJobs([...feed.jobs, ...newestPerCompany([...companies.jobs, ...aggregated.jobs])], picks);
+  const listed = unstop ? await readUnstop((url) => readJson(fetchImpl, url), now) : { jobs: [], warnings: [] };
+  warnings.push(...companies.warnings, ...aggregated.warnings, ...listed.warnings);
+  const jobs = mergeJobs([...feed.jobs, ...newestPerCompany([...companies.jobs, ...aggregated.jobs, ...listed.jobs])], picks);
   return { list: { fetchedAt: feed.fetchedAt, jobs }, warnings };
 }
 
@@ -77,6 +79,7 @@ async function main() {
     liveUrl: process.env.LIVE_JOBS_URL || LIVE_URL,
     now: new Date(),
     boards: BOARDS,
+    unstop: true,
     adzuna: { appId: process.env.ADZUNA_APP_ID, appKey: process.env.ADZUNA_APP_KEY }
   });
   fs.writeFileSync(out, JSON.stringify(list));

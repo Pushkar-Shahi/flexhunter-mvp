@@ -6,6 +6,7 @@ import { entryFor, saveLabel } from '../lib/saved';
 import WeekStrip from './WeekStrip';
 
 const PAGE = 30;
+const APPLY_ON = { feed: 'Apply on Himalayas', unstop: 'Apply on Unstop' };
 
 const PILL = {
   fits: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
@@ -135,7 +136,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
           <a href="https://himalayas.app" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 dark:text-blue-400 underline">
             Jobs from Himalayas
           </a>
-          {' and company career pages'}
+          {', Unstop and company career pages'}
         </p>
       )}
     </header>
@@ -240,7 +241,7 @@ export default function FeedView({ feed, prefs, previousVisit, applications, onT
                 </button>
                 <a href={selected.applyLink} target="_blank" rel="noopener noreferrer" onClick={() => setAskedAbout(selected.id)} className={primaryButton}>
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  {selected.source === 'feed' ? 'Apply on Himalayas' : 'Apply'}
+                  {APPLY_ON[selected.source] ?? 'Apply'}
                 </a>
               </div>
               {askedAbout === selected.id && (
