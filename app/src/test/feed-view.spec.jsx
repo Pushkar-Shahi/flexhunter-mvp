@@ -38,6 +38,7 @@ describe('the job feed screen', () => {
 
   it('filters to roles that state hours within the limit', async () => {
     show({ jobs: [job({ id: 'a', title: 'Known' }), job({ id: 'b', title: 'Unknown', hoursFrom: null, hoursTo: null })] });
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
     await user.click(screen.getByRole('button', { name: 'Up to 15 hours' }));
     expect(screen.queryByRole('button', { name: /Unknown/ })).toBeNull();
     expect(screen.getByRole('button', { name: /Known/ })).toBeInTheDocument();

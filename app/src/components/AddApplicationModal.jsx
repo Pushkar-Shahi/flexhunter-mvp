@@ -1,3 +1,4 @@
+import DialogFrame from './DialogFrame';
 import React, { useState } from 'react';
 import { X, Plus, Building2, Briefcase, Clock, IndianRupee, AlertCircle, Link as LinkIcon, Calendar } from 'lucide-react';
 
@@ -37,8 +38,7 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6 animate-in zoom-in-95 duration-200">
+    <DialogFrame label="Add New Application" width="max-w-lg" onClose={onClose}>
         
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
@@ -47,65 +47,66 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
               <Plus className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-bold tracking-tight text-[var(--ink)]">
                 Add New Application
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Log a student internship or freelance contract to your CRM
+                Track a role you found on another site.
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            aria-label="Close"
+            className="grid place-items-center p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 ">
           
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+              <label htmlFor="application-company" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
                 <Building2 className="w-3 h-3 text-slate-400" />
                 <span>Company Name *</span>
               </label>
-              <input
+              <input id="application-company"
                 type="text"
                 required
                 placeholder="e.g. Swiggy, Zerodha, Vercel"
                 value={company}
                 onChange={(e) => setCompany(e.target.value)}
-                className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+              <label htmlFor="application-title" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
                 <Briefcase className="w-3 h-3 text-slate-400" />
                 <span>Role / Title *</span>
               </label>
-              <input
+              <input id="application-title"
                 type="text"
                 required
                 placeholder="e.g. UI/UX Intern, Growth Associate"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
+                className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">Stage</label>
-              <select
+              <label htmlFor="application-stage" className="text-sm font-semibold text-slate-700 dark:text-slate-300">Stage</label>
+              <select id="application-stage"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-semibold cursor-pointer"
+                className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-semibold cursor-pointer"
               >
                 <option value="saved">Saved</option>
                 <option value="applied">Applied</option>
@@ -116,51 +117,51 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+              <label htmlFor="application-hours" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
                 <Clock className="w-3 h-3 text-slate-400" />
                 <span>Hours / Week</span>
               </label>
-              <input
+              <input id="application-hours"
                 type="number"
                 min="1"
                 max="40"
                 value={hours}
                 onChange={(e) => setHours(e.target.value)}
-                className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
+                className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+              <label htmlFor="application-stipend" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
                 <IndianRupee className="w-3 h-3 text-slate-400" />
                 <span>Stipend</span>
               </label>
-              <input
+              <input id="application-stipend"
                 type="text"
                 value={stipend}
                 onChange={(e) => setStipend(e.target.value)}
-                className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
+                className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+            <label htmlFor="application-followup" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
               <Calendar className="w-3 h-3 text-slate-400" />
               <span>Next Action / Follow-Up Tag</span>
             </label>
             <div className="flex gap-2">
-              <input
+              <input id="application-followup"
                 type="text"
                 placeholder="e.g. Follow-up due in 3 days, Interview Tuesday 2 PM"
                 value={pill}
                 onChange={(e) => setPill(e.target.value)}
-                className="flex-1 text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
+                className="min-w-0 flex-1 text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium"
               />
-              <select
+              <select aria-label="Follow-up urgency"
                 value={pillType}
                 onChange={(e) => setPillType(e.target.value)}
-                className="text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-semibold cursor-pointer"
+                className="text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-semibold cursor-pointer"
               >
                 <option value="dark">Due / Urgent</option>
                 <option value="neutral">Neutral / Info</option>
@@ -169,27 +170,27 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
+            <label htmlFor="application-link" className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center space-x-1">
               <LinkIcon className="w-3 h-3 text-slate-400" />
               <span>Job Posting URL (Optional)</span>
             </label>
-            <input
+            <input id="application-link"
               type="url"
               placeholder="https://internshala.com/internship/..."
               value={jobLink}
               onChange={(e) => setJobLink(e.target.value)}
-              className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium placeholder:text-slate-400"
+              className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium placeholder:text-slate-600 dark:placeholder:text-slate-300"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300">Initial Notes (Optional)</label>
-            <textarea
+            <label htmlFor="application-notes" className="text-sm font-semibold text-slate-700 dark:text-slate-300">Initial Notes (Optional)</label>
+            <textarea id="application-notes"
               rows="3"
               placeholder="e.g. Referral from senior; submitted custom Canva portfolio sample."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full text-xs p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium leading-relaxed"
+              className="w-full text-sm p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none font-medium leading-relaxed"
             />
           </div>
 
@@ -212,7 +213,6 @@ export default function AddApplicationModal({ isOpen, onClose, onAddApplication 
 
         </form>
 
-      </div>
-    </div>
+    </DialogFrame>
   );
 }

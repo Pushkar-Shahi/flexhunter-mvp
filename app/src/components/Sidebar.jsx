@@ -35,7 +35,7 @@ export default function Sidebar({
     <aside
       className={`${
         isCollapsed ? 'w-[76px]' : 'w-[76px] lg:w-60'
-      } hidden md:flex bg-slate-900 text-slate-200 flex-col justify-between shrink-0 overflow-y-auto transition-all duration-200 ease-in-out select-none z-10`}
+      } hidden md:flex bg-[#192e32] text-slate-200 flex-col justify-between shrink-0 overflow-y-auto transition-all duration-200 ease-in-out select-none z-10`}
     >
       <div>
         <div className={`h-16 px-4 flex items-center ${isCollapsed ? 'justify-center' : 'justify-center lg:justify-between'}`}>
@@ -46,7 +46,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={() => setIsCollapsed(!isCollapsed)}
-            className="hidden lg:flex w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 items-center justify-center cursor-pointer"
+            className="hidden lg:flex w-11 h-11 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 items-center justify-center cursor-pointer"
             title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >

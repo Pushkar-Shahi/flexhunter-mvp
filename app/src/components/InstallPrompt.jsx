@@ -23,7 +23,7 @@ export function InstallCard({ offer, onInstall, onDismiss }) {
           Install app
         </button>
       )}
-      <button type="button" onClick={onDismiss} className="min-h-8 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
+      <button type="button" onClick={onDismiss} className="min-h-11 text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
         Not now
       </button>
     </div>

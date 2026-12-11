@@ -1,7 +1,7 @@
 import React from 'react';
 import { blockedCount, DAYS, HOURS } from '../lib/fit';
 
-const card = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs';
+const card = 'fh-panel';
 const field = 'w-full min-h-11 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white';
 
 function Switch({ label, hint, on, onChange }) {
@@ -17,11 +17,11 @@ function Switch({ label, hint, on, onChange }) {
         role="switch"
         aria-checked={on}
         aria-label={label}
-        className={`relative before:absolute before:-inset-y-2.5 before:inset-x-0 w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${
-          on ? 'bg-blue-700 justify-end' : 'bg-slate-400 dark:bg-slate-600 justify-start'
+        className={`min-w-12 min-h-11 shrink-0 flex items-center justify-end cursor-pointer ${
+          on ? 'text-blue-700 dark:text-blue-300' : 'text-slate-600 dark:text-slate-300'
         }`}
       >
-        <span className="w-4 h-4 rounded-full bg-white" />
+        <span className="border border-current rounded-full px-2 py-0.5 text-xs font-bold">{on ? 'On' : 'Off'}</span>
       </button>
     </div>
   );
@@ -35,7 +35,7 @@ export default function ProfileAvailabilityView({
   schedule, setSchedule,
   name, setName,
   portfolio, setPortfolio,
-  onSave
+  signedIn, onSave
 }) {
   const classes = blockedCount(schedule);
   const freeHours = Math.max(0, DAYS.length * HOURS.length - classes);
@@ -54,20 +54,17 @@ export default function ProfileAvailabilityView({
     <div className="max-w-6xl mx-auto space-y-6 pb-12 animate-in fade-in duration-150">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-[28px] font-extrabold text-slate-900 dark:text-white tracking-tight">
-            My Availability & Career Preferences
+          <h1 className="fh-title">
+            My week
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Tell FlexHunter your limits so it can check each role against your week. Changes save as you make them.
+            Changes save as you make them.
           </p>
         </div>
-        <button type="button" onClick={onSave} className="min-h-11 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold cursor-pointer shrink-0">
-          Save Preferences
-        </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className={`${card} p-5 space-y-4`}>
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(260px,1fr)_2fr] gap-4 items-start">
+        <div className={`${card} p-4 sm:p-5 space-y-4`}>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">Your limits</h2>
           <div className="space-y-2">
             <div className="flex justify-between items-center text-sm font-bold">
@@ -95,7 +92,69 @@ export default function ProfileAvailabilityView({
           </div>
         </div>
 
-        <div className={`${card} p-5 space-y-4`}>
+        <div className={`${card} min-w-0 lg:row-span-2 p-4 sm:p-6 space-y-4`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">College Schedule</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                Tap the hours you have class. FlexHunter flags roles whose meetings overlap them.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
+                <span className="w-3 h-3 rounded bg-[var(--lecture)]" />
+                Lecture ({classes} hrs)
+              </span>
+              <span className="text-slate-700 dark:text-slate-300">{freeHours} free hrs / week</span>
+            </div>
+          </div>
+
+          <div className="sm:max-h-[48dvh] overflow-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+            <table className="sm:min-w-[420px] w-full table-fixed text-center text-xs border-collapse">
+              <thead className="sticky top-0 z-10 bg-[var(--surface)]">
+                <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
+                  <th className="w-12 sm:w-16" aria-label="Hour" />
+                  {DAYS.map((day) => (
+                    <th key={day} className="py-2.5 px-0.5 sm:px-2 font-bold text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs">{day}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {HOURS.map((hour) => (
+                  <tr key={hour} className="border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 h-10 sm:h-9">
+                    <td className="py-1 px-1 sm:px-3 text-left font-semibold text-slate-600 dark:text-slate-400 text-[11px] whitespace-nowrap">{hour}</td>
+                    {DAYS.map((day) => {
+                      const busy = Boolean(schedule[`${day}-${hour}`]?.blocked);
+                      return (
+                        <td key={day} className="p-[3px] sm:p-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleSlot(day, hour)}
+                            aria-label={`${day} ${hour}`}
+                            aria-pressed={busy}
+                            className={`w-full min-w-0 sm:min-w-11 h-10 sm:h-11 rounded border cursor-pointer text-[10px] font-bold truncate ${
+                              busy
+                                ? 'bg-[var(--lecture)] text-[var(--paper)] border-transparent'
+                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400'
+                            }`}
+                          >
+                            <span aria-hidden="true" className="sm:hidden">{busy && "✓"}</span>
+                            <span className="hidden sm:inline">{busy ? schedule[`${day}-${hour}`].label || 'Class' : ''}</span>
+                          </button>
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button type="button" onClick={onSave} className="fh-primary w-full sm:w-auto">
+            View match feed
+          </button>
+        </div>
+
+        <div className={`${card} p-4 sm:p-5 space-y-4`}>
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">About you</h2>
           <div className="space-y-1.5">
             <label htmlFor="student-name" className="text-sm font-bold text-slate-700 dark:text-slate-300">Your name</label>
@@ -106,66 +165,8 @@ export default function ProfileAvailabilityView({
             <input id="student-portfolio" type="url" value={portfolio} onChange={(e) => setPortfolio(e.target.value)} className={field} />
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Used to sign your email drafts. Everything stays in this browser; export a backup from the menu to keep a copy.
+            Used to sign your email drafts. {signedIn ? 'Your profile syncs with your account.' : 'Your profile is saved in this browser.'}
           </p>
-        </div>
-      </div>
-
-      <div className={`${card} p-3 sm:p-6 space-y-4`}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">College Schedule</h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              Tap the hours you have class. FlexHunter flags roles whose meetings overlap them.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-slate-700 dark:text-slate-300">
-              <span className="w-3 h-3 rounded bg-rose-100 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800" />
-              Lecture ({classes} hrs)
-            </span>
-            <span className="text-slate-700 dark:text-slate-300">{freeHours} free hrs / week</span>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
-          <table className="w-full table-fixed text-center text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60">
-                <th className="w-12 sm:w-16" aria-label="Hour" />
-                {DAYS.map((day) => (
-                  <th key={day} className="py-2.5 px-0.5 sm:px-2 font-bold text-slate-700 dark:text-slate-300 text-[11px] sm:text-xs">{day}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {HOURS.map((hour) => (
-                <tr key={hour} className="border-b border-slate-100 dark:border-slate-800/80 last:border-b-0 h-10 sm:h-9">
-                  <td className="py-1 px-1 sm:px-3 text-left font-semibold text-slate-600 dark:text-slate-400 text-[11px] whitespace-nowrap">{hour}</td>
-                  {DAYS.map((day) => {
-                    const busy = Boolean(schedule[`${day}-${hour}`]?.blocked);
-                    return (
-                      <td key={day} className="p-0.5 sm:p-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleSlot(day, hour)}
-                          aria-label={`${day} ${hour}`}
-                          aria-pressed={busy}
-                          className={`w-full h-8 sm:h-7 rounded border cursor-pointer text-[10px] font-bold truncate ${
-                            busy
-                              ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800'
-                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-400'
-                          }`}
-                        >
-                          <span className="hidden sm:inline">{busy ? schedule[`${day}-${hour}`].label || 'Class' : ''}</span>
-                        </button>
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       </div>
     </div>

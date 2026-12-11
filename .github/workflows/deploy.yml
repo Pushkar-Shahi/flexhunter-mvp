@@ -46,11 +46,16 @@ jobs:
       - name: Build Job List
         env:
           LIVE_JOBS_URL: https://pushkar-shahi.github.io/flexhunter-mvp/jobs.json
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
         run: |
           cd app
           npm run jobs
 
       - name: Build Production Web App
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           cd app
           npm run build
