@@ -1,3 +1,4 @@
+import { CalendarClock, Clock, RefreshCw } from 'lucide-react';
 import React, { useState, useEffect, useRef } from 'react';
 import Sidebar, { LogoMark } from './components/Sidebar';
 import TopBar from './components/TopBar';
@@ -331,20 +332,50 @@ export default function App({ cloud = realCloud }) {
   // With accounts set up, the app sits behind the sign-in page.
   if (cloud && !sync.user) {
     return (
-      <main className="min-h-[100dvh] flex flex-col items-center justify-center p-4 fh-page font-['Plus_Jakarta_Sans',sans-serif]">
+      <main className="min-h-[100dvh] fh-page font-['Plus_Jakarta_Sans',sans-serif] grid lg:grid-cols-[1.05fr_1fr]">
         {sync.ready && (
-          <div className="w-full max-w-sm space-y-5">
-            <div className="space-y-3">
-              <div className="flex items-center gap-3"><LogoMark /><h1 className="fh-title">FlexHunter</h1></div>
-              <p className="fh-meta">Find internships that fit your class timetable and weekly hour limit. Sign in to keep your week and applications across devices.</p>
-            </div>
-            <AccountCard sync={sync} />
-            {sync.status === 'blocked' && (
-              <button type="button" onClick={handleResetData} className="w-full min-h-11 text-sm font-bold underline cursor-pointer text-slate-700 dark:text-slate-300">
-                Delete this browser's data
-              </button>
-            )}
-          </div>
+          <>
+            <section className="relative overflow-hidden px-6 pt-10 pb-8 sm:px-10 lg:p-14 flex flex-col justify-between gap-10 text-white bg-gradient-to-br from-[#1f3f46] via-[#17323a] to-[#122026]">
+              <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-blue-500/20 blur-3xl" />
+              <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-16 h-72 w-72 rounded-full bg-emerald-300/10 blur-3xl" />
+              <div className="relative flex items-center gap-3">
+                <LogoMark className="w-10 h-10" />
+                <span className="text-xl font-extrabold tracking-tight">FlexHunter</span>
+              </div>
+              <div className="relative space-y-4 max-w-md">
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.08]">
+                  Internships that fit around your classes.
+                </h1>
+                <p className="text-sm sm:text-base text-slate-200/90 leading-relaxed">
+                  Add your timetable and weekly hour limit once. FlexHunter shows the roles that actually work for your week.
+                </p>
+              </div>
+              <ul className="relative hidden lg:grid gap-3 max-w-md text-sm font-semibold text-slate-100">
+                {[
+                  [CalendarClock, 'Roles checked against your class timetable'],
+                  [Clock, 'Weekly hour limits respected'],
+                  [RefreshCw, 'Your week and applications sync across devices']
+                ].map(([Icon, text]) => (
+                  <li key={text} className="flex items-center gap-3">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    {text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+            <section className="flex flex-col items-center justify-center px-4 py-8 sm:px-8 lg:p-14 relative">
+              <div className="w-full max-w-sm space-y-5">
+                <AccountCard sync={sync} />
+                {sync.status === 'blocked' && (
+                  <button type="button" onClick={handleResetData} className="w-full min-h-11 text-sm font-bold underline cursor-pointer text-slate-700 dark:text-slate-300">
+                    Delete this browser's data
+                  </button>
+                )}
+              </div>
+            </section>
+          </>
         )}
       </main>
     );
