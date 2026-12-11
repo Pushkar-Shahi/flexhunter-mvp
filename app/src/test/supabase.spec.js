@@ -29,3 +29,8 @@ it('rejects when Supabase returns an error', async () => {
   await expect(cloud.save('u1', {}, '2026-12-11T00:00:00Z')).rejects.toThrow('denied');
   await expect(cloud.remove('u1')).rejects.toThrow('denied');
 });
+
+it('stays off in tests even when a developer has app/.env.local', () => {
+  expect(import.meta.env.VITE_SUPABASE_URL).toBe('');
+  expect(import.meta.env.VITE_SUPABASE_ANON_KEY).toBe('');
+});

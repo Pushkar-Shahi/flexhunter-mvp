@@ -50,6 +50,8 @@ Without these steps the app works as before, with no account card. To turn it on
 5. In Supabase, go to Authentication > URL Configuration. Set the Site URL to the live app (`https://pushkar-shahi.github.io/flexhunter-mvp/`) and add both the live URL and `http://localhost:5173/` to the Redirect URLs.
 6. On GitHub, open Settings > Secrets and variables > Actions > **Variables** and add `VITE_SUPABASE_URL` (the Project URL) and `VITE_SUPABASE_ANON_KEY` (the anon key). The next deploy builds them in. For local development, put the same two names in `app/.env.local`.
 
+Deleting account data while another device or tab is mid-sync can recreate it, so close other sessions first.
+
 ---
 
 ## 3. 2-Minute Screen-Recorded Demo Checklist
