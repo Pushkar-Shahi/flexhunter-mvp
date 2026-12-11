@@ -5,3 +5,5 @@ app/dist
 extension/dist
 app/public/jobs.json
 .superpowers/
+.env*
+!.env.example

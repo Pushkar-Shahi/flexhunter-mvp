@@ -51,6 +51,9 @@ jobs:
           npm run jobs
 
       - name: Build Production Web App
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: |
           cd app
           npm run build

@@ -1,0 +1,45 @@
+import { createClient } from '@supabase/supabase-js';
+
+const url = import.meta.env.VITE_SUPABASE_URL;
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+const check = ({ data, error }) => {
+  if (error) throw error;
+  return data;
+};
+
+const createCloud = () => {
+  const client = createClient(url, anonKey, { auth: { flowType: 'pkce' } });
+  const table = () => client.from('student_data');
+
+  return {
+    onUser(cb) {
+      // Deferred: Supabase deadlocks if the callback queries while the auth lock is held.
+      const { data } = client.auth.onAuthStateChange((_, session) => {
+        const user = session ? { id: session.user.id, email: session.user.email } : null;
+        setTimeout(() => cb(user), 0);
+      });
+      return () => data.subscription.unsubscribe();
+    },
+    async signIn() {
+      check(await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname }
+      }));
+    },
+    async signOut() {
+      check(await client.auth.signOut({ scope: 'local' }));
+    },
+    async load(userId) {
+      return check(await table().select('data, updated_at').eq('user_id', userId).maybeSingle());
+    },
+    async save(userId, data, updatedAt) {
+      check(await table().upsert({ user_id: userId, data, updated_at: updatedAt }));
+    },
+    async remove(userId) {
+      check(await table().delete().eq('user_id', userId));
+    }
+  };
+};
+
+export const cloud = url && anonKey ? createCloud() : null;
