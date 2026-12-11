@@ -19,6 +19,8 @@ const now = () => new Date().toISOString();
 export function useSync({ cloud, state, apply }) {
   const [user, setUser] = useState(null);
   const [status, setStatus] = useState('idle');
+  // False until Supabase has said whether anyone is signed in.
+  const [ready, setReady] = useState(false);
   const [, setMetaVersion] = useState(0);
   const current = stable(studentData(state));
 
@@ -185,6 +187,7 @@ export function useSync({ cloud, state, apply }) {
   useEffect(() => {
     if (!cloud) return undefined;
     const unsubscribe = cloud.onUser((next) => {
+      setReady(true);
       // Token refreshes repeat the same user.
       if ((next?.id ?? null) === (userRef.current?.id ?? null)) return;
       clearTimeout(timer.current);
@@ -246,5 +249,5 @@ export function useSync({ cloud, state, apply }) {
   const meta = readMeta();
   // Browser-wide: an edit from any tab that is not in the account yet.
   const unsynced = Boolean(user) && (!meta || meta.synced !== meta.seen);
-  return { user, status, unsynced, signIn, signUp, signOut, removeAccountData, clearStatus };
+  return { ready, user, status, unsynced, signIn, signUp, signOut, removeAccountData, clearStatus };
 }

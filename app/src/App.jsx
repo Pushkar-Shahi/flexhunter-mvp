@@ -300,6 +300,25 @@ export default function App({ cloud = realCloud }) {
     setDemoKept(true);
   };
 
+  // With accounts set up, the app sits behind the sign-in page.
+  if (cloud && !sync.user) {
+    return (
+      <main className="min-h-[100dvh] flex flex-col items-center justify-center p-4 bg-[#F4F6FB] dark:bg-slate-950 font-['Plus_Jakarta_Sans',sans-serif]">
+        {sync.ready && (
+          <div className="w-full max-w-sm space-y-4">
+            <h1 className="text-2xl font-black text-center text-slate-900 dark:text-white">FlexHunter</h1>
+            <AccountCard sync={sync} />
+            {sync.status === 'blocked' && (
+              <button type="button" onClick={handleResetData} className="w-full min-h-11 text-sm font-bold underline cursor-pointer text-slate-700 dark:text-slate-300">
+                Delete this browser's data
+              </button>
+            )}
+          </div>
+        )}
+      </main>
+    );
+  }
+
   return (
     <div className="flex h-[100dvh] bg-[#F4F6FB] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
       

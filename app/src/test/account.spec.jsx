@@ -28,9 +28,9 @@ const seedStudent = () => {
   localStorage.setItem('flexhunter_exact_apps', JSON.stringify([job]));
   localStorage.setItem('flexhunter_schedule', JSON.stringify({ 'Sat-8 AM': { blocked: true, label: 'Class' } }));
 };
+// Signed out means the sign-in page, with nothing of the student left in the browser.
 const expectStudentGone = () => {
-  expect(screen.getByLabelText('Your name')).toHaveValue('');
-  expect(screen.getByRole('button', { name: 'Sat 8 AM' })).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
   expect(flexhunterData()).not.toMatch(/Asha|Acme Studio|Sat-8 AM/);
 };
 
@@ -72,6 +72,9 @@ it('signs in or creates an account with email and password, and shows why it fai
   const cloud = makeCloud();
   cloud.signIn.mockRejectedValue(new Error('Invalid login credentials'));
   render(<App cloud={cloud} />);
+  expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
+  await cloud.emit(null);
+  expect(screen.queryByLabelText('Your name')).not.toBeInTheDocument();
   await user.type(screen.getByLabelText('Email'), 'a@b.test');
   await user.type(screen.getByLabelText('Password'), 'secret123');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -175,7 +178,7 @@ it("clears the other account's notice after deleting this browser's data", async
   const notice = "This browser has another account's data. Delete it before signing in.";
   expect(await screen.findByText(notice)).toBeInTheDocument();
 
-  await clearMyData();
+  await user.click(await screen.findByRole('button', { name: "Delete this browser's data" }));
 
   expect(window.confirm).toHaveBeenCalledWith('Delete your FlexHunter data from this browser?');
   await waitFor(() => expect(screen.queryByText(notice)).not.toBeInTheDocument());
