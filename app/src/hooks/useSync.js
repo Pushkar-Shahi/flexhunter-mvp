@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { decide, mergeFirstSignIn, stable, studentData } from '../lib/sync';
+
+const META_KEY = 'flexhunter_sync';
+const DELAY = 1500;
+
+// Read from storage every time: clearing browser data removes this key behind the hook's back.
+const readMeta = () => {
+  try {
+    return JSON.parse(localStorage.getItem(META_KEY));
+  } catch (error) {
+    return null;
+  }
+};
+
+const now = () => new Date().toISOString();
+
+export function useSync({ cloud, state, apply }) {
+  const [user, setUser] = useState(null);
+  const [status, setStatus] = useState('idle');
+  const [, setMetaVersion] = useState(0);
+  const current = stable(studentData(state));
+
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  const userRef = useRef(null);
+  const queue = useRef(Promise.resolve());
+  const timer = useRef(null);
+  // Bumped by sign out and delete: syncs queued before then must not write.
+  const epoch = useRef(0);
+  const syncRef = useRef(null);
+
+  const schedule = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => syncRef.current(), DELAY);
+  }, []);
+
+  const writeMeta = useCallback((meta) => {
+    if (meta) localStorage.setItem(META_KEY, JSON.stringify(meta));
+    else localStorage.removeItem(META_KEY);
+    setMetaVersion((v) => v + 1);
+  }, []);
+
+  const setSignedIn = useCallback((next) => {
+    userRef.current = next;
+    setUser(next);
+  }, []);
+
+  // Records a local edit. Returns false when the data is what was last seen (e.g. just applied).
+  const noteChange = useCallback(() => {
+    const seen = stable(studentData(stateRef.current));
+    const meta = readMeta();
+    if (meta && meta.seen === seen) return false;
+    if (meta) writeMeta({ ...meta, seen, changedAt: now() });
+    return true;
+  }, [writeMeta]);
+
+  const enqueue = useCallback((task) => {
+    const run = queue.current.then(task);
+    queue.current = run.catch(() => {});
+    return run;
+  }, []);
+
+  const requestSync = useCallback(() => {
+    const started = epoch.current;
+    return enqueue(async () => {
+      const signedIn = userRef.current;
+      const live = () => started === epoch.current && userRef.current?.id === signedIn?.id;
+      if (!signedIn || !live() || !navigator.onLine) return;
+      const userId = signedIn.id;
+      setStatus('syncing');
+      try {
+        const row = await cloud.load(userId);
+        if (!live()) return;
+        noteChange();
+        const meta = readMeta();
+        const data = studentData(stateRef.current);
+        const local = stable(data);
+        const action = decide({ meta, userId, data, row });
+
+        if (action === 'blocked') {
+          await cloud.signOut();
+          setSignedIn(null);
+          setStatus('blocked');
+          return;
+        }
+        if (action === 'unlink') {
+          writeMeta(null);
+          await cloud.signOut();
+          setSignedIn(null);
+          setStatus('idle');
+          return;
+        }
+        if (action === 'pull') {
+          const remote = stable(row.data);
+          writeMeta({ userId, synced: remote, seen: remote, changedAt: row.updated_at });
+          applyRef.current(row.data);
+        } else if (action === 'merge') {
+          const merged = studentData(mergeFirstSignIn(data, row.data));
+          const mergedKey = stable(merged);
+          const changedAt = now();
+          writeMeta({ userId, synced: stable(row.data), seen: mergedKey, changedAt });
+          applyRef.current(merged);
+          if (mergedKey !== stable(row.data)) {
+            await cloud.save(userId, merged, changedAt);
+            if (!live()) return;
+            writeMeta({ ...readMeta(), synced: mergedKey });
+          }
+        } else if (action === 'push') {
+          const updatedAt = meta?.changedAt ?? now();
+          await cloud.save(userId, data, updatedAt);
+          if (!live()) return;
+          const latest = readMeta();
+          writeMeta({ userId, synced: local, seen: latest?.seen ?? local, changedAt: latest?.changedAt ?? updatedAt });
+        } else {
+          writeMeta({ ...meta, synced: local });
+        }
+        // An edit made while saving is queued like any other.
+        if (noteChange()) schedule();
+        setStatus('idle');
+      } catch (error) {
+        if (live()) setStatus('error');
+      }
+    });
+  }, [cloud, enqueue, noteChange, schedule, setSignedIn, writeMeta]);
+  syncRef.current = requestSync;
+
+  // Stops pending and running syncs, then runs `task` once they have finished.
+  const stopSyncing = useCallback((task) => {
+    clearTimeout(timer.current);
+    epoch.current += 1;
+    return enqueue(task).catch((error) => {
+      if (userRef.current) schedule();
+      throw error;
+    });
+  }, [enqueue, schedule]);
+
+  useEffect(() => {
+    if (noteChange() && userRef.current) schedule();
+  }, [current, noteChange, schedule]);
+
+  useEffect(() => {
+    if (!cloud) return undefined;
+    const unsubscribe = cloud.onUser((next) => {
+      // Token refreshes repeat the same user.
+      if ((next?.id ?? null) === (userRef.current?.id ?? null)) return;
+      clearTimeout(timer.current);
+      setSignedIn(next);
+      if (next) requestSync();
+      else setStatus((s) => (s === 'blocked' ? s : 'idle'));
+    });
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && userRef.current) requestSync();
+    };
+    const onOnline = () => {
+      if (userRef.current) requestSync();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      unsubscribe();
+      clearTimeout(timer.current);
+      epoch.current += 1;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [cloud, requestSync, setSignedIn]);
+
+  const signIn = useCallback(async () => {
+    if (cloud) await cloud.signIn();
+  }, [cloud]);
+
+  // Leaves app data alone: the caller clears it.
+  const signOut = useCallback(() => {
+    if (!cloud) return Promise.resolve();
+    return stopSyncing(async () => {
+      await cloud.signOut();
+      writeMeta(null);
+      setSignedIn(null);
+      setStatus('idle');
+    });
+  }, [cloud, setSignedIn, stopSyncing, writeMeta]);
+
+  const removeAccountData = useCallback(() => {
+    const signedIn = userRef.current;
+    if (!cloud || !signedIn) return Promise.reject(new Error('Not signed in'));
+    return stopSyncing(async () => {
+      await cloud.remove(signedIn.id);
+      writeMeta(null);
+      setSignedIn(null);
+      setStatus('idle');
+      await cloud.signOut();
+    });
+  }, [cloud, setSignedIn, stopSyncing, writeMeta]);
+
+  const meta = readMeta();
+  const unsynced = Boolean(user) && meta?.synced !== current;
+  return { user, status, unsynced, signIn, signOut, removeAccountData };
+}
