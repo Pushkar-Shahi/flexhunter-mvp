@@ -188,7 +188,7 @@ it("clears the other account's notice after deleting this browser's data", async
 
 it('a pull updates the paid filter without resetting the others', async () => {
   const cloud = await signedIn();
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+  await user.click(screen.getByRole('button', { name: 'View match feed' }));
   await user.click(await screen.findByRole('button', { name: 'Checked by us' }));
   cloud.row = { data: { ...cloud.row.data, stipendRequired: true }, updated_at: '2030-01-01T00:00:00.000Z' };
 

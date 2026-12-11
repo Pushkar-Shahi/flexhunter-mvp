@@ -2,8 +2,8 @@ import React from 'react';
 import { blockedCount, weekCells } from '../lib/fit';
 
 const CELL = {
-  free: 'bg-slate-200/80 dark:bg-slate-800',
-  class: 'bg-slate-600 dark:bg-slate-500',
+  free: 'bg-[var(--free)]',
+  class: 'bg-[var(--lecture)]',
   clash: 'bg-red-600',
   maybe: 'bg-amber-600'
 };
@@ -25,7 +25,7 @@ export default function WeekStrip({ job, schedule }) {
   ];
 
   return (
-    <section aria-label="This role against your week" className="space-y-3">
+    <section aria-label="This role against your week" className="rounded-xl border border-[var(--line)] p-3 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">Against your week</h3>
         <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-slate-600 dark:text-slate-400">

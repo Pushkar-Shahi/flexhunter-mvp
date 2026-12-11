@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import Sidebar from './components/Sidebar';
+import Sidebar, { LogoMark } from './components/Sidebar';
 import TopBar from './components/TopBar';
 import BottomNav from './components/BottomNav';
 import ProfileAvailabilityView from './components/ProfileAvailabilityView';
@@ -331,10 +331,13 @@ export default function App({ cloud = realCloud }) {
   // With accounts set up, the app sits behind the sign-in page.
   if (cloud && !sync.user) {
     return (
-      <main className="min-h-[100dvh] flex flex-col items-center justify-center p-4 bg-[#F4F6FB] dark:bg-slate-950 font-['Plus_Jakarta_Sans',sans-serif]">
+      <main className="min-h-[100dvh] flex flex-col items-center justify-center p-4 fh-page font-['Plus_Jakarta_Sans',sans-serif]">
         {sync.ready && (
-          <div className="w-full max-w-sm space-y-4">
-            <h1 className="text-2xl font-black text-center text-slate-900 dark:text-white">FlexHunter</h1>
+          <div className="w-full max-w-sm space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center gap-3"><LogoMark /><h1 className="fh-title">FlexHunter</h1></div>
+              <p className="fh-meta">Find internships that fit your class timetable and weekly hour limit. Sign in to keep your week and applications across devices.</p>
+            </div>
             <AccountCard sync={sync} />
             {sync.status === 'blocked' && (
               <button type="button" onClick={handleResetData} className="w-full min-h-11 text-sm font-bold underline cursor-pointer text-slate-700 dark:text-slate-300">
@@ -348,7 +351,7 @@ export default function App({ cloud = realCloud }) {
   }
 
   return (
-    <div className="flex h-[100dvh] bg-[#F4F6FB] dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
+    <div className="flex h-[100dvh] fh-page font-['Plus_Jakarta_Sans',sans-serif] overflow-hidden antialiased transition-colors">
       
       {/* Sidebar with all 5 active views */}
       <Sidebar
@@ -365,6 +368,7 @@ export default function App({ cloud = realCloud }) {
         
         {/* Top Bar with breadcrumb, search, theme toggle and data menu */}
         <TopBar
+          signedIn={Boolean(sync.user)}
           breadcrumb={getBreadcrumb()}
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -403,6 +407,7 @@ export default function App({ cloud = realCloud }) {
                 setName={setName}
                 portfolio={portfolio}
                 setPortfolio={setPortfolio}
+                signedIn={Boolean(sync.user)}
                 onSave={() => {
                   showToast("Preferences saved! Showing your curated match feed.");
                   setActiveView('feed');
@@ -438,6 +443,8 @@ export default function App({ cloud = realCloud }) {
           {/* View: Saved Jobs */}
           {activeView === 'saved' && (
             <SavedJobsView
+              jobs={feed.jobs}
+              prefs={{ maxHours, remoteOnly, stipendRequired, schedule }}
               savedApplications={savedApplications}
               onRemoveFromSaved={handleRemoveFromSaved}
               onGoToFeed={() => setActiveView('feed')}
@@ -461,7 +468,7 @@ export default function App({ cloud = realCloud }) {
 
       {/* Notification Toast */}
       {toastMessage && (
-        <div role="status" className="fixed bottom-24 left-4 right-4 md:bottom-5 md:left-auto md:right-5 z-50 bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
+        <div role="status" className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-4 right-4 md:bottom-5 md:left-auto md:right-5 z-50 bg-black text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl flex items-center space-x-2 animate-in slide-in-from-bottom-5">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMessage}</span>
         </div>

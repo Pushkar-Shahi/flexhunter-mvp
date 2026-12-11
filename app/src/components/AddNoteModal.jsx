@@ -1,3 +1,4 @@
+import DialogFrame from './DialogFrame';
 import React, { useState } from 'react';
 import { X, Plus, Trash2, StickyNote, Calendar, Building2 } from 'lucide-react';
 
@@ -25,8 +26,7 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-6 animate-in zoom-in-95 duration-200">
+    <DialogFrame label="Application Notes" width="max-w-md" onClose={onClose}>
         
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/60">
@@ -35,7 +35,7 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
               <StickyNote className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-lg font-bold tracking-tight text-[var(--ink)]">
                 Application Notes
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -46,7 +46,8 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            aria-label="Close"
+            className="grid place-items-center p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -60,8 +61,8 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
             {notesList.length === 0 ? (
               <div className="text-center py-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
                 <StickyNote className="w-6 h-6 text-slate-300 dark:text-slate-600 mx-auto mb-1" />
-                <p className="text-xs text-slate-400 dark:text-slate-500 font-medium">No notes added yet.</p>
-                <p className="text-[10px] text-slate-400">Track interview dates, interview feedback, or follow-ups.</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 font-medium">No notes added yet.</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">Track interview dates, interview feedback, or follow-ups.</p>
               </div>
             ) : (
               notesList.map((note, idx) => (
@@ -72,7 +73,7 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
                   <span className="flex-1 whitespace-pre-wrap leading-relaxed">{note}</span>
                   <button
                     onClick={() => handleRemoveNote(idx)}
-                    className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500 p-1 transition-opacity shrink-0 ml-2"
+                    className="inline-grid place-items-center text-slate-600 dark:text-slate-300 hover:text-rose-500 p-1 transition-opacity shrink-0 ml-2"
                     title="Delete note"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -85,14 +86,15 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
           {/* Add new note form */}
           <form onSubmit={handleAddNote} className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             <textarea
+              aria-label="New note"
               rows="3"
               placeholder="Write a new note (e.g. 'Intro call on Google Meet with design lead on Thursday 4 PM')..."
               value={newNote}
               onChange={(e) => setNewNote(e.target.value)}
-              className="w-full text-xs p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium leading-relaxed"
+              className="w-full text-sm p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium leading-relaxed"
             />
             <div className="flex items-center justify-between">
-              <span className="text-[10px] text-slate-400">Auto-saved to your local board</span>
+              <span className="text-xs text-slate-600 dark:text-slate-300">Saved with this application</span>
               <button
                 type="submit"
                 disabled={!newNote.trim()}
@@ -106,7 +108,6 @@ export default function AddNoteModal({ application, onClose, onSaveNotes }) {
 
         </div>
 
-      </div>
-    </div>
+    </DialogFrame>
   );
 }

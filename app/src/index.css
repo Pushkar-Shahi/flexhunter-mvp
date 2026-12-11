@@ -61,3 +61,55 @@
 .active-press:active {
   transform: scale(0.98);
 }
+
+@layer base {
+  :root {
+    --paper: #f6f7f2;
+    --surface: #ffffff;
+    --ink: #192e32;
+    --muted: #485d61;
+    --line: #cdd6d1;
+    --lecture: #365f59;
+    --free: #dde5df;
+    --action: #244ac6;
+  }
+  .dark {
+    --paper: #122026;
+    --surface: #1d2d32;
+    --ink: #f3f5f0;
+    --muted: #bfd0cc;
+    --line: #40565b;
+    --lecture: #aacabc;
+    --free: #35494d;
+    --action: #b0c4ff;
+  }
+  #root :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  button, select, summary, a, input { touch-action: manipulation; }
+}
+
+@layer components {
+  .fh-page { background: var(--paper); color: var(--ink); }
+  .fh-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .fh-title { color: var(--ink); font-size: clamp(1.85rem, 3vw, 2.3rem); line-height: 1.12; font-weight: 800; letter-spacing: -.045em; }
+  .fh-meta { color: var(--muted); font-size: .875rem; line-height: 1.5; }
+  .fh-primary { background: var(--action); color: var(--paper); min-height: 44px; padding: 0 1rem; border-radius: 8px; font-size: .875rem; font-weight: 700; }
+  .fh-primary:hover { filter: brightness(.92); }
+  .fh-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line); min-height: 44px; padding: 0 .875rem; border-radius: 8px; font-size: .875rem; font-weight: 650; }
+  .fh-secondary:hover { border-color: var(--action); }
+}
+
+.fh-dialog {
+  color: var(--ink);
+  margin: auto;
+  width: calc(100% - 1.5rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+}
+.fh-dialog::backdrop { background: rgb(12 24 29 / 72%); }
+.fh-dialog :is(input, select, textarea) { min-height: 44px; }
+.fh-dialog button { min-width: 44px; min-height: 44px; }
+
+.fh-dialog ::placeholder, .fh-panel input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}

@@ -185,11 +185,11 @@ export default function ApplicationTrackerView({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-[28px] font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="fh-title">
             Tracker
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            {totalCount} applications · drag cards between stages to update status
+            {totalCount} {totalCount === 1 ? 'application' : 'applications'} · <span className="md:hidden">Choose a stage on the card to update it.</span><span className="hidden md:inline">Drag a card or choose its stage.</span>
           </p>
         </div>
 
@@ -199,6 +199,7 @@ export default function ApplicationTrackerView({
           {/* Filter Dropdown */}
           <div className="relative">
             <button
+              aria-expanded={showFilterMenu}
               onClick={() => {
                 setShowFilterMenu(!showFilterMenu);
                 setShowSortMenu(false);
@@ -214,22 +215,22 @@ export default function ApplicationTrackerView({
             </button>
 
             {showFilterMenu && (
-              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 z-30 space-y-0.5">
+              <div className="absolute left-0 lg:left-auto lg:right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 z-30 space-y-0.5">
                 <button
                   onClick={() => { setFilterMode('all'); setShowFilterMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold transition-colors ${filterMode === 'all' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${filterMode === 'all' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   All Applications
                 </button>
                 <button
                   onClick={() => { setFilterMode('due'); setShowFilterMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold transition-colors ${filterMode === 'due' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${filterMode === 'due' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   Urgent / Follow-Ups Due
                 </button>
                 <button
                   onClick={() => { setFilterMode('active'); setShowFilterMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold transition-colors ${filterMode === 'active' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold transition-colors ${filterMode === 'active' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   Active Pipelines (Applied/Interview)
                 </button>
@@ -240,6 +241,7 @@ export default function ApplicationTrackerView({
           {/* Sort Dropdown */}
           <div className="relative">
             <button
+              aria-expanded={showSortMenu}
               onClick={() => {
                 setShowSortMenu(!showSortMenu);
                 setShowFilterMenu(false);
@@ -252,22 +254,22 @@ export default function ApplicationTrackerView({
             </button>
 
             {showSortMenu && (
-              <div className="absolute right-0 mt-2 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 z-30 space-y-0.5">
+              <div className="absolute left-0 lg:left-auto lg:right-0 mt-2 w-44 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 p-1.5 z-30 space-y-0.5">
                 <button
                   onClick={() => { setSortBy('newest'); setShowSortMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold ${sortBy === 'newest' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold ${sortBy === 'newest' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   Newest First
                 </button>
                 <button
                   onClick={() => { setSortBy('company'); setShowSortMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold ${sortBy === 'company' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold ${sortBy === 'company' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   Company (A - Z)
                 </button>
                 <button
                   onClick={() => { setSortBy('urgency'); setShowSortMenu(false); }}
-                  className={`w-full text-left px-3 py-1.5 text-xs rounded-lg font-semibold ${sortBy === 'urgency' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
+                  className={`min-h-11 w-full text-left px-3 py-1.5 text-sm rounded-lg font-semibold ${sortBy === 'urgency' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                 >
                   Urgency / Follow-Up
                 </button>
@@ -278,7 +280,7 @@ export default function ApplicationTrackerView({
           {/* Add Application Button */}
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center space-x-1.5 min-h-11 px-5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition-all cursor-pointer"
+            className="fh-primary flex items-center gap-2"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Application</span>
@@ -342,16 +344,16 @@ export default function ApplicationTrackerView({
                     draggable="true"
                     onDragStart={(e) => handleDragStart(e, card.id)}
                     onDragEnd={() => { setDraggedCardId(null); setDragOverCol(null); }}
-                    className={`bg-white dark:bg-slate-800/90 rounded-2xl border border-slate-200 dark:border-slate-700/80 p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 relative group cursor-grab active:cursor-grabbing ${draggedCardId === card.id ? 'opacity-40 scale-98' : ''}`}
+                    className={`fh-panel min-w-0 p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-sm transition-all duration-200 relative group cursor-grab active:cursor-grabbing ${draggedCardId === card.id ? 'opacity-40 scale-98' : ''}`}
                   >
                     {/* Top Row: Company Name & Controls */}
                     <div className="flex items-start justify-between">
                       <div>
                         <h4 className="text-[15px] font-bold text-slate-900 dark:text-white leading-snug">
-                          {card.company}
+                          {card.title}
                         </h4>
                         <div className="text-[13px] font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-                          {card.title}
+                          {card.company}
                         </div>
                         <div className="text-xs text-slate-600 dark:text-slate-400 mt-0.5 flex items-center space-x-2">
                           <span>{card.dateMeta}</span>
@@ -362,13 +364,13 @@ export default function ApplicationTrackerView({
                       <div className="flex items-center space-x-1">
                         <button
                           onClick={() => removeCard(card.id)}
-                          className="md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 w-11 h-11 -mt-2 flex items-center justify-center transition-opacity cursor-pointer"
+                          className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 w-11 h-11 -mt-2 flex items-center justify-center transition-opacity cursor-pointer"
                           title="Remove card"
                           aria-label={`Remove ${card.title} at ${card.company}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
-                        <div className="text-slate-300 dark:text-slate-600 cursor-grab">
+                        <div className="hidden md:block text-slate-500 dark:text-slate-400 cursor-grab">
                           <GripVertical className="w-3.5 h-3.5" />
                         </div>
                       </div>
@@ -386,7 +388,7 @@ export default function ApplicationTrackerView({
                         <select
                           value={card.status}
                           onChange={(e) => moveCardToStatus(card.id, e.target.value)}
-                          className="min-h-11 md:min-h-0 text-xs font-bold bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-0.5 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity cursor-pointer"
+                          className="min-h-11 text-xs font-bold bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-0.5 transition-opacity cursor-pointer"
                           title="Move to any stage"
                           aria-label={`Stage for ${card.title} at ${card.company}`}
                         >
@@ -400,13 +402,13 @@ export default function ApplicationTrackerView({
 
                     {/* Notes Badge if present */}
                     {card.notes && card.notes.length > 0 && (
-                      <div 
+                      <button type="button"
                         onClick={() => setNoteAppTarget(card)}
-                        className="p-1.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-[10px] text-amber-800 dark:text-amber-300 cursor-pointer flex items-center space-x-1.5 hover:border-amber-300 transition-colors"
+                        className="min-h-11 w-full p-1.5 rounded-lg bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-[10px] text-amber-800 dark:text-amber-300 cursor-pointer flex items-center space-x-1.5 hover:border-amber-300 transition-colors"
                       >
                         <StickyNote className="w-3 h-3 text-amber-500 shrink-0" />
                         <span className="truncate">{card.notes[card.notes.length - 1]}</span>
-                      </div>
+                      </button>
                     )}
 
                     {/* Saved roles link to the listing; later stages draft an email */}

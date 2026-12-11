@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-const card = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs';
+const card = 'fh-panel';
 const button = 'min-h-11 px-5 rounded-xl text-sm font-bold cursor-pointer shrink-0';
 
 const field = 'min-h-11 w-full px-3 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white';
@@ -30,7 +30,7 @@ export default function AccountCard({ sync, onSignOut }) {
 
   return (
     <div className={`max-w-6xl mx-auto p-5 space-y-3 ${card} ${sync.user ? 'mb-12' : ''}`}>
-      <h2 className="text-sm font-bold text-slate-900 dark:text-white">{sync.user ? 'Account' : 'Sign in'}</h2>
+      <h2 className="text-xl font-bold tracking-tight text-[var(--ink)]">{sync.user ? 'Account' : 'Sign in'}</h2>
       {sync.user ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="text-sm text-slate-700 dark:text-slate-300 break-all">{sync.user.email}</span>
@@ -40,9 +40,11 @@ export default function AccountCard({ sync, onSignOut }) {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email" className={field} />
-          <input name="password" type="password" required minLength={6} autoComplete="current-password" aria-label="Password" placeholder="Password (6 or more characters)" className={field} />
-          <button type="submit" className={`${button} bg-blue-700 hover:bg-blue-800 text-white`}>
+          <label htmlFor="login-email" className="text-sm font-semibold">Email</label>
+          <input id="login-email" name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email" className={field} />
+          <label htmlFor="login-password" className="text-sm font-semibold">Password</label>
+          <input id="login-password" name="password" type="password" required minLength={6} autoComplete="current-password" aria-label="Password" placeholder="Password (6 or more characters)" className={field} />
+          <button type="submit" className="fh-primary">
             Sign in
           </button>
           <button type="submit" value="create" className={`${button} border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`}>
