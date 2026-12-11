@@ -75,6 +75,22 @@ it('offers Google sign-in and shows why it failed', async () => {
   expect(await screen.findByText('Popup closed')).toBeInTheDocument();
 });
 
+it('says when Google sign-in was cancelled and cleans the address', async () => {
+  window.history.replaceState(null, '', '/app/?error=access_denied&error_code=403&error_description=The+user+denied&tab=1#top');
+  render(<App cloud={makeCloud()} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Google sign-in was cancelled.');
+  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/app/?tab=1#top');
+  window.history.replaceState(null, '', '/');
+});
+
+it('leaves the address alone when sign-in is not configured', () => {
+  window.history.replaceState(null, '', '/?error=access_denied');
+  render(<App cloud={null} />);
+  expect(window.location.search).toBe('?error=access_denied');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  window.history.replaceState(null, '', '/');
+});
+
 it('sign out clears this browser and keeps the account row', async () => {
   const cloud = await signedIn();
   await user.type(screen.getByLabelText('Your name'), 'Asha');
