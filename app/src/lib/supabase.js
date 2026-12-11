@@ -9,7 +9,7 @@ const check = ({ data, error }) => {
 };
 
 const createCloud = () => {
-  const client = createClient(url, anonKey, { auth: { flowType: 'pkce' } });
+  const client = createClient(url, anonKey);
   const table = () => client.from('student_data');
 
   return {
@@ -21,11 +21,11 @@ const createCloud = () => {
       });
       return () => data.subscription.unsubscribe();
     },
-    async signIn() {
-      check(await client.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: location.origin + location.pathname }
-      }));
+    async signIn(email, password) {
+      check(await client.auth.signInWithPassword({ email, password }));
+    },
+    async signUp(email, password) {
+      check(await client.auth.signUp({ email, password }));
     },
     async signOut() {
       check(await client.auth.signOut({ scope: 'local' }));

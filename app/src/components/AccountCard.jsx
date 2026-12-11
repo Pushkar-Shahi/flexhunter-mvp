@@ -1,32 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 
 const card = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs';
 const button = 'min-h-11 px-5 rounded-xl text-sm font-bold cursor-pointer shrink-0';
 
-const OAUTH_PARAMS = ['error', 'error_code', 'error_description'];
+const field = 'min-h-11 min-w-0 flex-1 px-3 rounded-xl text-sm border border-slate-300 dark:border-slate-700 bg-transparent text-slate-900 dark:text-white';
 
-// Google sends the student back with ?error=... when they cancel or refuse.
-const redirectError = () => {
-  const error = new URLSearchParams(location.search).get('error');
-  if (!error) return null;
-  return error === 'access_denied' ? 'Google sign-in was cancelled.' : "Google sign-in didn't finish. Please try again.";
-};
-
-// Optional Google sign-in that keeps this student's data the same on every device.
+// Optional email sign-in that keeps this student's data the same on every device.
 export default function AccountCard({ sync, onSignOut }) {
-  const [signInError, setSignInError] = useState(redirectError);
+  const [signInError, setSignInError] = useState(null);
 
-  // Drop the error from the address so a reload does not show it again.
-  useEffect(() => {
-    const url = new URL(location.href);
-    if (!OAUTH_PARAMS.some((key) => url.searchParams.has(key))) return;
-    OAUTH_PARAMS.forEach((key) => url.searchParams.delete(key));
-    history.replaceState(history.state, '', url);
-  }, []);
-
-  const signIn = () => {
+  const submit = (event) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const creating = event.nativeEvent.submitter?.value === 'create';
     setSignInError(null);
-    sync.signIn().catch((error) => setSignInError(error.message));
+    (creating ? sync.signUp : sync.signIn)(form.get('email'), form.get('password'))
+      .catch((error) => setSignInError(error.message));
   };
 
   const notice =
@@ -39,20 +28,25 @@ export default function AccountCard({ sync, onSignOut }) {
   return (
     <div className={`max-w-6xl mx-auto mb-12 p-5 space-y-3 ${card}`}>
       <h2 className="text-sm font-bold text-slate-900 dark:text-white">Account</h2>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        {sync.user ? (
-          <>
-            <span className="text-sm text-slate-700 dark:text-slate-300 break-all">{sync.user.email}</span>
-            <button type="button" onClick={onSignOut} className={`${button} border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={signIn} className={`${button} bg-blue-700 hover:bg-blue-800 text-white`}>
-            Sign in with Google
+      {sync.user ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="text-sm text-slate-700 dark:text-slate-300 break-all">{sync.user.email}</span>
+          <button type="button" onClick={onSignOut} className={`${button} border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`}>
+            Sign out
           </button>
-        )}
-      </div>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col sm:flex-row gap-3">
+          <input name="email" type="email" required autoComplete="email" aria-label="Email" placeholder="Email" className={field} />
+          <input name="password" type="password" required minLength={6} autoComplete="current-password" aria-label="Password" placeholder="Password (6 or more characters)" className={field} />
+          <button type="submit" className={`${button} bg-blue-700 hover:bg-blue-800 text-white`}>
+            Sign in
+          </button>
+          <button type="submit" value="create" className={`${button} border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200`}>
+            Create account
+          </button>
+        </form>
+      )}
       {notice && <p role="alert" className="text-xs font-bold text-red-700 dark:text-red-400">{notice}</p>}
     </div>
   );

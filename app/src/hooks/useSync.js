@@ -217,8 +217,12 @@ export function useSync({ cloud, state, apply }) {
     };
   }, [cloud, requestSync, setSignedIn]);
 
-  const signIn = useCallback(async () => {
-    if (cloud) await cloud.signIn();
+  const signUp = useCallback(async (email, password) => {
+    if (cloud) await cloud.signUp(email, password);
+  }, [cloud]);
+
+  const signIn = useCallback(async (email, password) => {
+    if (cloud) await cloud.signIn(email, password);
   }, [cloud]);
 
   // Leaves app data alone: the caller clears it.
@@ -242,5 +246,5 @@ export function useSync({ cloud, state, apply }) {
   const meta = readMeta();
   // Browser-wide: an edit from any tab that is not in the account yet.
   const unsynced = Boolean(user) && (!meta || meta.synced !== meta.seen);
-  return { user, status, unsynced, signIn, signOut, removeAccountData, clearStatus };
+  return { user, status, unsynced, signIn, signUp, signOut, removeAccountData, clearStatus };
 }

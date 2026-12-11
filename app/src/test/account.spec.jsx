@@ -13,6 +13,7 @@ const makeCloud = () => {
     row: null,
     onUser: vi.fn((cb) => { emit = cb; return () => {}; }),
     signIn: vi.fn(async () => {}),
+    signUp: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
     load: vi.fn(async () => cloud.row),
     save: vi.fn(async (_, data, updated_at) => { cloud.row = { data, updated_at }; }),
@@ -63,32 +64,21 @@ const clearMyData = async () => {
 it('shows no account card when not configured', () => {
   render(<App cloud={null} />);
   expect(screen.getByLabelText('Your name')).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument();
 });
 
-it('offers Google sign-in and shows why it failed', async () => {
+it('signs in or creates an account with email and password, and shows why it failed', async () => {
+  const user = userEvent.setup();
   const cloud = makeCloud();
-  cloud.signIn.mockRejectedValue(new Error('Popup closed'));
+  cloud.signIn.mockRejectedValue(new Error('Invalid login credentials'));
   render(<App cloud={cloud} />);
-  await user.click(screen.getByRole('button', { name: 'Sign in with Google' }));
-  expect(cloud.signIn).toHaveBeenCalled();
-  expect(await screen.findByText('Popup closed')).toBeInTheDocument();
-});
-
-it('says when Google sign-in was cancelled and cleans the address', async () => {
-  window.history.replaceState(null, '', '/app/?error=access_denied&error_code=403&error_description=The+user+denied&tab=1#top');
-  render(<App cloud={makeCloud()} />);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Google sign-in was cancelled.');
-  expect(window.location.pathname + window.location.search + window.location.hash).toBe('/app/?tab=1#top');
-  window.history.replaceState(null, '', '/');
-});
-
-it('leaves the address alone when sign-in is not configured', () => {
-  window.history.replaceState(null, '', '/?error=access_denied');
-  render(<App cloud={null} />);
-  expect(window.location.search).toBe('?error=access_denied');
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  window.history.replaceState(null, '', '/');
+  await user.type(screen.getByLabelText('Email'), 'a@b.test');
+  await user.type(screen.getByLabelText('Password'), 'secret123');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  expect(cloud.signIn).toHaveBeenCalledWith('a@b.test', 'secret123');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials');
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
+  expect(cloud.signUp).toHaveBeenCalledWith('a@b.test', 'secret123');
 });
 
 it('sign out clears this browser and keeps the account row', async () => {
@@ -99,7 +89,7 @@ it('sign out clears this browser and keeps the account row', async () => {
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
 
   expect(window.confirm).toHaveBeenCalledWith(SIGN_OUT);
-  await screen.findByRole('button', { name: 'Sign in with Google' });
+  await screen.findByRole('button', { name: 'Create account' });
   expect(cloud.signOut).toHaveBeenCalled();
   expect(cloud.remove).not.toHaveBeenCalled();
   expect(cloud.row.data).toMatchObject({ name: 'Asha', applications: [job] });
@@ -134,7 +124,7 @@ it('delete removes the account row, then local data', async () => {
   await clearMyData();
 
   expect(window.confirm).toHaveBeenCalledWith('Delete your FlexHunter data from your account and this browser?');
-  await screen.findByRole('button', { name: 'Sign in with Google' });
+  await screen.findByRole('button', { name: 'Create account' });
   expect(cloud.remove).toHaveBeenCalledWith('u1');
   expect(nameWhenRemoved).toBe('Asha');
   expect(cloud.row).toBeNull();
@@ -168,7 +158,7 @@ it('another tab signing out clears this tab without signalling again', async () 
     window.dispatchEvent(new StorageEvent('storage', { key: 'flexhunter_cleared', newValue: '1' }));
   });
 
-  await screen.findByRole('button', { name: 'Sign in with Google' });
+  await screen.findByRole('button', { name: 'Create account' });
   expect(cloud.signOut).toHaveBeenCalled();
   expectStudentGone();
   expect(localStorage.getItem('flexhunter_cleared')).toBeNull();
